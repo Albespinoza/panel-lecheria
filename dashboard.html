@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lechería La Nogalina · Panel</title>
+<!--
+  PANEL-LECHERIA-001 · Lechería La Nogalina (proyecto fpyme)
+  Archivo HTML del proyecto Apps Script: debe llamarse "dashboard" (Archivo + → HTML → dashboard).
+  Se abre con el enlace de la aplicación web: <URL /exec>?k=<clave del panel>.
+  Datos: google.script.run.datosDashboard(k) (lecheria.gs). Para pruebas locales: window.DATOS_LECHERIA.
+  Los textos que vienen de la planilla se insertan siempre con textContent.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --plano: #ffffff;
+    --superficie: #ffffff;
+    --tinta: #1e2a36;
+    --tinta-2: #6b7a88;
+    --linea: #eef2f5;
+    --base: #dfe5ea;
+    --pista: #eef2f5;
+    --lavado: #f5f8fa;
+    --acento: #2c6e9e;
+    --ubre: #f2c4cf;
+    --e-fresca: #3a6ea5;
+    --e-abierta: #c9a227;
+    --e-inseminada: #8a5aa8;
+    --e-prenada: #2e8b67;
+    --e-seca: #9c5a2a;
+    --d-facil: #3f9b4f;
+    --d-dificil: #e2b32b;
+    --d-muy: #c8463d;
+    --anio-previo: #9cc0dc;
+    --serie: #2c6e9e;
+    --aviso: #c8873a;
+    --foco: #2c6e9e;
+    --radio: 10px;
+    --fuente: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--plano);
+    color: var(--tinta);
+    font: 400 15px/1.45 var(--fuente);
+  }
+  button, select, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+  .oculto-visual { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .contenedor { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+
+  /* Cabecera */
+  .cabecera { padding: 22px 0 8px; }
+  .cabecera .contenedor { display: flex; align-items: center; gap: 14px; }
+  .cabecera .titulos { min-width: 0; flex: 1 1 auto; }
+  .cabecera h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; }
+  .cabecera .fuente-datos { margin: 2px 0 0; color: var(--tinta-2); font-size: 13px; }
+  .cabecera .acciones { margin-left: auto; display: flex; align-items: center; gap: 10px; flex: none; }
+  .boton {
+    border: 1px solid var(--base); background: var(--superficie); border-radius: 8px;
+    padding: 7px 14px; font-weight: 600; cursor: pointer; min-height: 38px;
+  }
+  .boton:hover { background: var(--lavado); }
+  .boton[disabled] { opacity: .55; cursor: progress; }
+  .cambio { display: inline-flex; border: 1px solid var(--base); border-radius: 9px; overflow: hidden; }
+  .cambio button { border: 0; background: var(--superficie); padding: 7px 12px; font-weight: 500; color: var(--tinta-2); cursor: pointer; min-height: 38px; }
+  .cambio button[aria-pressed="true"] { background: var(--acento); color: #fff; }
+  .boton-texto { border: 0; background: none; padding: 6px 4px; color: var(--tinta-2); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .boton-texto:hover { color: var(--tinta); }
+
+  /* ID de cada animal */
+  .arete { color: var(--acento); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .arete.grande { font-size: 40px; line-height: 1; font-weight: 600; letter-spacing: -0.01em; }
+  .arete.logo { width: 38px; height: 38px; border: 1.3px solid var(--acento); border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
+  .diio-chico { display: block; font-size: 12px; color: var(--tinta-2); font-weight: 400; font-variant-numeric: tabular-nums; }
+
+  /* Rebaño hoy */
+  .resumen { padding: 4px 0 22px; }
+  .resumen dl { display: grid; grid-template-columns: 1fr repeat(3, minmax(0, 1.3fr)); gap: 12px; margin: 0; }
+  .resumen .dato { display: flex; align-items: center; gap: 10px; border: 1px solid var(--linea); border-radius: 12px; padding: 12px 14px; background: #fbfcfd; }
+  .resumen .dato svg { width: 66px; height: 52px; flex: none; }
+  .resumen dt { color: var(--tinta-2); font-size: 13.5px; }
+  .resumen dd { margin: 0; font-size: 30px; line-height: 1.05; font-weight: 600; letter-spacing: -0.01em; }
+  .resumen .dato.principal { flex-direction: column; align-items: flex-start; justify-content: center; }
+  .resumen .dato.principal dd { font-size: 40px; }
+  .resumen .texto-dato { display: flex; flex-direction: column-reverse; }
+
+  /* Pestañas */
+  .pestanas { display: flex; gap: 4px; border-bottom: 1px solid var(--linea); margin-bottom: 0; overflow-x: auto; }
+  .pestana {
+    border: 0; background: none; padding: 10px 14px 9px; font-weight: 600; color: var(--tinta-2);
+    border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap;
+  }
+  .pestana[aria-selected="true"] { color: var(--tinta); border-bottom-color: var(--acento); }
+  .pestana:hover { color: var(--tinta); }
+
+  /* Hoja de contenido */
+  .hoja { background: var(--superficie); margin-bottom: 40px; }
+  .bloque { padding: 24px 2px; border-top: 1px solid var(--linea); }
+  .bloque:first-child { border-top: 0; }
+  .bloque h2 { margin: 0 0 4px; font-size: 17px; line-height: 1.25; font-weight: 600; }
+  .bloque .nota { margin: 0 0 14px; color: var(--tinta-2); font-size: 13.5px; max-width: 70ch; }
+  .cargando main { opacity: .5; transition: opacity .2s; }
+
+  /* Segmentadores: mosaicos */
+  .mosaicos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  #mosaicos-vacas .mosaico { grid-template-columns: auto 1fr; min-height: 44px; padding: 9px 12px; }
+  #mosaicos-vacas .mosaico[aria-pressed="true"] { padding: 8.5px 11.5px; }
+  .mosaicos.dos { grid-template-columns: repeat(2, minmax(0, 220px)); }
+  .mosaico {
+    display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 8px;
+    text-align: left; padding: 11px 12px 12px; min-height: 64px;
+    background: var(--superficie); border: 1px solid var(--base); border-radius: 10px; cursor: pointer;
+  }
+  .mosaico:hover { border-color: var(--base); }
+  .mosaico .clave { width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--tinta-2)); }
+  .mosaico .nombre { font-weight: 600; }
+  .mosaico .cuenta { font-size: 22px; font-weight: 600; line-height: 1; }
+  .mosaico .medidor { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; }
+  .mosaico .pista { flex: 1; height: 6px; border-radius: 3px; background: var(--pista); overflow: hidden; }
+  .mosaico .relleno { height: 100%; border-radius: 3px; background: var(--c, var(--tinta-2)); }
+  .mosaico .porcentaje { color: var(--tinta-2); font-size: 13px; min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
+  .mosaico[aria-pressed="true"] { border: 1.5px solid var(--c, var(--tinta)); padding: 10.5px 11.5px 11.5px; background: var(--lavado); }
+  .con-seleccion .mosaico[aria-pressed="false"] { opacity: .5; }
+  .con-seleccion .mosaico[aria-pressed="false"]:hover { opacity: .8; }
+
+  /* Segmentadores: listas desplegables */
+  .filtros { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; margin-top: 16px; }
+  .filtro { display: flex; flex-direction: column; gap: 3px; min-width: 150px; }
+  .filtro label { font-size: 13px; color: var(--tinta-2); }
+  .filtro select, .filtro input {
+    border: 1px solid var(--base); border-radius: 8px; background: var(--superficie);
+    padding: 7px 10px; min-height: 38px;
+  }
+  .filtro select.activo, .filtro input.activo { border: 1.5px solid var(--acento); padding: 6.5px 9.5px; }
+  .filtro.busqueda { min-width: 190px; flex: 1 1 190px; max-width: 280px; }
+  .estado-filtros { margin: 14px 0 0; color: var(--tinta-2); font-size: 14px; }
+  .estado-filtros strong { color: var(--tinta); }
+
+  /* Rejilla de bloques */
+  .rejilla { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid var(--linea); }
+  .rejilla > .bloque { border-top: 0; }
+  .rejilla > .bloque + .bloque { border-left: 1px solid var(--linea); }
+  .rejilla.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  /* Listas de atención */
+  .listas { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 40px; max-width: 980px; }
+  .lista h3 { margin: 0 0 8px; font-size: 15px; font-weight: 700; }
+  .lista h3 span { color: var(--tinta-2); font-weight: 500; }
+  .lista ol { list-style: none; margin: 0; padding: 0; }
+  .lista li + li { border-top: 1px solid var(--linea); }
+  .fila-evento {
+    width: 100%; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center;
+    padding: 7px 2px; border: 0; background: none; text-align: left; cursor: pointer; min-height: 44px;
+  }
+  .fila-evento:hover { background: var(--lavado); }
+  .fila-evento .fecha { color: var(--tinta-2); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .fila-evento .plazo { font-size: 14px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .estado-aviso { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+  .estado-aviso .icono { color: var(--aviso); font-size: 15px; line-height: 1; }
+  .vacio { color: var(--tinta-2); margin: 6px 0; }
+
+  /* Gráficos de barras */
+  .leyenda { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 12px; padding: 0; list-style: none; font-size: 13.5px; color: var(--tinta-2); }
+  .leyenda li { display: inline-flex; align-items: center; gap: 6px; }
+  .leyenda .muestra { width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
+  .barras { display: grid; grid-template-columns: max-content 1fr; gap: 9px 12px; align-items: center; }
+  .barras .etiqueta { font-size: 13.5px; color: var(--tinta-2); text-align: right; font-variant-numeric: tabular-nums; }
+  .barras .carril { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .barras .barra { display: flex; gap: 2px; height: 20px; }
+  .barras .segmento {
+    height: 100%; background: var(--c, var(--serie)); border: 0; padding: 0; cursor: pointer; min-width: 3px;
+  }
+  .barras .segmento:last-child { border-radius: 0 4px 4px 0; }
+  .barras .segmento:hover, .barras .segmento:focus-visible { filter: brightness(1.12); }
+  .barras .total { font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .eje-nota { margin: 10px 0 0; font-size: 13px; color: var(--tinta-2); }
+
+  .columnas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; align-items: end; height: 168px; border-bottom: 1px solid var(--base); position: relative; padding-top: 18px; }
+  .columnas .col { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; cursor: default; }
+  .columnas .col .barra-v { width: min(100%, 22px); background: var(--serie); border-radius: 4px 4px 0 0; min-height: 0; }
+  .columnas .col .valor { font-size: 12.5px; font-weight: 600; margin-bottom: 3px; font-variant-numeric: tabular-nums; }
+  .columnas .col:hover .barra-v, .columnas .col:focus-visible .barra-v { filter: brightness(1.1); }
+  .ejex { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-top: 5px; font-size: 11.5px; color: var(--tinta-2); text-align: center; font-variant-numeric: tabular-nums; }
+
+  .grafico-svg { display: block; width: 100%; height: auto; overflow: visible; font-family: var(--fuente); }
+  .grafico-svg text { font-family: var(--fuente); }
+  .grafico-svg [data-tip] { cursor: pointer; }
+  .grafico-svg [data-tip]:hover, .grafico-svg [data-tip]:focus { filter: brightness(1.1); outline: none; }
+  .cifra { display: flex; align-items: baseline; gap: 8px; margin: 0 0 4px; }
+  .cifra b { font-size: 34px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .cifra span { color: var(--tinta-2); font-size: 14.5px; }
+  table.calor { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 3px; font-variant-numeric: tabular-nums; }
+  .calor col.cab { width: 84px; }
+  .calor .corto { display: none; }
+  .calor th { font-weight: 500; color: var(--tinta-2); font-size: 13px; padding: 2px 4px 4px; text-align: center; }
+  .calor th.fila { text-align: right; white-space: nowrap; padding-right: 8px; }
+  .calor td { padding: 0; height: 36px; border-radius: 6px; background: var(--lavado); }
+  .calor td button { width: 100%; height: 100%; border: 0; border-radius: 6px; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; background: color-mix(in srgb, var(--c) var(--t), #fff); color: var(--tinta); }
+  .calor td button.oscuro { color: #fff; }
+  .calor td button.alerta { box-shadow: inset 0 0 0 2px var(--tinta); }
+  .calor td button:hover, .calor td button:focus-visible { filter: brightness(1.06); }
+  .punto-estado { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
+  .leyenda .muestra.redonda { border-radius: 50%; }
+  .leyenda .separador { color: var(--tinta-2); margin-left: 8px; }
+  .ranking .etiqueta { display: flex; align-items: center; justify-content: flex-end; gap: 9px; }
+  .vista-tabla { margin-top: 12px; }
+  .tabla-mini { border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .tabla-mini th, .tabla-mini td { padding: 4px 10px 4px 0; text-align: right; border-bottom: 1px solid var(--linea); }
+  .tabla-mini th:first-child, .tabla-mini td:first-child { text-align: left; }
+  .tabla-mini th { font-weight: 600; color: var(--tinta-2); }
+
+  /* Tablas principales */
+  .tabla-envoltura { overflow-x: auto; }
+  .tabla tr.grupo td { padding: 18px 0 6px; border-bottom: 1px solid var(--base); font-weight: 600; cursor: default; position: static; }
+  .tabla tr.grupo:hover { background: none; }
+  .ranking .etiqueta { line-height: 1.15; }
+  .ranking .etiqueta .arete { font-size: 14px; }
+  table.tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .tabla th { text-align: left; font-weight: 500; color: var(--tinta-2); font-size: 13px; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--base); white-space: nowrap; }
+  .tabla th button { border: 0; background: none; padding: 0; font-weight: 600; color: inherit; cursor: pointer; }
+  .tabla th[aria-sort] button { color: var(--tinta); }
+  .tabla th[aria-sort="ascending"] button::after { content: " ▲"; font-size: 10px; }
+  .tabla th[aria-sort="descending"] button::after { content: " ▼"; font-size: 10px; }
+  .tabla td { padding: 6px 10px 6px 0; border-bottom: 1px solid var(--linea); vertical-align: middle; font-variant-numeric: tabular-nums; }
+  .tabla tbody tr { cursor: pointer; }
+  .tabla tbody tr:hover { background: var(--lavado); }
+  .tabla td.num, .tabla th.num { text-align: right; }
+  .tabla td.obs { max-width: 280px; color: var(--tinta-2); font-size: 13px; }
+  .tabla td:first-child, .tabla th:first-child { position: sticky; left: 0; background: var(--superficie); z-index: 1; }
+  .tabla tbody tr:hover td:first-child { background: var(--superficie); }
+  .ficha-estado { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .ficha-estado .clave { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; }
+  .tenue { color: var(--tinta-2); }
+  .mas { margin-top: 10px; }
+
+  /* Registros */
+  .registros { list-style: none; margin: 0; padding: 0; }
+  .registro { display: grid; grid-template-columns: 76px 1fr; gap: 4px 14px; padding: 12px 0; border-top: 1px solid var(--linea); }
+  .registro:first-child { border-top: 0; }
+  .registro .numero { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .registro .cuando { color: var(--tinta-2); font-size: 13px; }
+  .registro .que { font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .registro ul { margin: 4px 0 0; padding-left: 18px; color: var(--tinta-2); font-size: 14px; }
+  .registro.anulado .texto-que, .registro.anulado ul { text-decoration: line-through; color: var(--tinta-2); }
+  .etiqueta-anulado { text-decoration: none; display: inline-block; font-size: 12.5px; font-weight: 600; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--base); color: var(--tinta-2); }
+
+  /* Ficha de la vaca */
+  .velo { position: fixed; inset: 0; background: rgba(0, 0, 0, .35); z-index: 20; }
+  .ficha {
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100%); z-index: 21;
+    background: var(--superficie); overflow-y: auto; padding: 22px 24px 40px;
+    box-shadow: -1px 0 0 var(--linea);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .ficha { animation: entrar .18s ease-out; }
+    @keyframes entrar { from { transform: translateX(24px); opacity: .4; } to { transform: none; opacity: 1; } }
+  }
+  .ficha .cerrar { position: absolute; top: 14px; right: 14px; }
+  .ficha .encabezado { display: flex; align-items: flex-end; gap: 18px; margin: 8px 0 18px; padding-right: 84px; }
+  .ficha .encabezado p { margin: 0; color: var(--tinta-2); }
+  .ficha .encabezado .ficha-estado { font-weight: 600; color: var(--tinta); font-size: 17px; }
+  .ficha dl.datos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; margin: 0 0 18px; }
+  .ficha dl.datos div { border-top: 1px solid var(--linea); padding-top: 6px; }
+  .ficha dl.datos dt { color: var(--tinta-2); font-size: 13px; }
+  .ficha dl.datos dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ficha h3 { font-size: 15px; margin: 18px 0 6px; }
+  .ficha ul { margin: 0; padding-left: 18px; }
+  .ficha li { margin: 3px 0; }
+
+  /* Mensajes */
+  .mensaje { padding: 36px 22px; max-width: 62ch; }
+  .mensaje h2 { margin: 0 0 8px; font-size: 19px; }
+  .tooltip {
+    position: fixed; z-index: 30; pointer-events: none; max-width: 260px;
+    background: var(--tinta); color: var(--superficie); border-radius: 7px; padding: 7px 10px; font-size: 13.5px; line-height: 1.35;
+  }
+  .tooltip strong { display: block; font-size: 15px; }
+
+  @media (max-width: 1100px) {
+    .rejilla.tres { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .rejilla.tres > .bloque:nth-child(3) { border-left: 0; border-top: 1px solid var(--linea); }
+  }
+  @media (max-width: 980px) {
+    .resumen dl { grid-template-columns: 1fr 1fr; }
+    .mosaicos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .rejilla, .rejilla.tres { grid-template-columns: 1fr; }
+    .rejilla > .bloque + .bloque, .rejilla.tres > .bloque:nth-child(3) { border-left: 0; border-top: 1px solid var(--linea); }
+  }
+  @media (max-width: 640px) {
+    .contenedor { padding: 0 12px; }
+    .cabecera .contenedor { flex-wrap: wrap; }
+    .cabecera .acciones { width: 100%; flex-wrap: wrap; }
+    .cambio { flex: 1 1 100%; }
+    .cambio button { flex: 1 1 0; padding: 7px 4px; }
+    #actualizar { margin-left: auto; }
+    .cabecera h1 { font-size: 22px; }
+    .resumen dl { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .resumen dd { font-size: 24px; }
+    .resumen .dato.principal dd { font-size: 30px; }
+    .resumen .dato svg { width: 54px; height: 42px; }
+    .calor col.cab { width: 66px; }
+    .calor th { font-size: 11.5px; padding: 2px 0 4px; }
+    .calor th.fila { padding-right: 4px; }
+    .calor .largo { display: none; }
+    .calor .corto { display: inline; }
+    .calor td { height: 32px; }
+    .bloque { padding: 16px 14px; }
+    .tabla-envoltura { margin: 0 -14px; padding: 0 14px; }
+    .mosaicos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .mosaicos.dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .filtro { min-width: calc(50% - 6px); flex: 1 1 calc(50% - 6px); }
+    .filtro.busqueda { max-width: none; min-width: 100%; }
+    .listas { grid-template-columns: 1fr; }
+    .registro { grid-template-columns: 1fr; }
+  }
+  @media (forced-colors: active) {
+    .mosaico .clave, .ficha-estado .clave, .leyenda .muestra, .barras .segmento, .columnas .barra-v { forced-color-adjust: none; }
+  }
+</style>
+</head>
+<body>
+<header class="cabecera">
+  <div class="contenedor">
+    <span class="arete logo" aria-hidden="true">LN</span>
+    <div class="titulos">
+      <h1>Lechería La Nogalina</h1>
+      <p class="fuente-datos" id="fuente-datos">Cargando datos de la planilla…</p>
+    </div>
+    <div class="acciones">
+      <div class="cambio" role="group" aria-label="Panel">
+        <button type="button" id="ver-resumen" aria-pressed="true">Resumen</button>
+        <button type="button" id="ver-atencion" aria-pressed="false">Atención</button>
+        <button type="button" id="ver-detalle" aria-pressed="false">Detalle</button>
+        <button type="button" id="ver-datos" aria-pressed="false">Datos</button>
+      </div>
+      <button class="boton" id="actualizar" type="button">Actualizar</button>
+    </div>
+  </div>
+</header>
+
+<div id="panel-resumen">
+<section class="resumen" aria-labelledby="titulo-resumen">
+  <div class="contenedor">
+    <h2 id="titulo-resumen" class="oculto-visual">Rebaño hoy, sin filtros</h2>
+    <dl id="resumen"></dl>
+  </div>
+</section>
+<div class="contenedor hoja">
+  <div class="rejilla">
+    <div class="bloque">
+      <h2>Días en leche, por estado</h2>
+      <p class="nota">Cuántas vacas hay en cada tramo de días desde el parto. Toca una casilla para verlas en Detalle.</p>
+      <figure style="margin:0" id="grafico-del"></figure>
+    </div>
+    <div class="bloque">
+      <h2>Nacimientos por mes</h2>
+      <p class="nota">Todas las terneras, según F. NACIMIENTO.</p>
+      <figure style="margin:0" id="grafico-nac-resumen"></figure>
+    </div>
+  </div>
+  <div class="rejilla">
+    <div class="bloque">
+      <h2>Estado reproductivo</h2>
+      <p class="nota">Porcentaje sobre el total de vacas. Toca una barra para ver esas vacas en Datos.</p>
+      <figure style="margin:0" id="estado-resumen"></figure>
+    </div>
+    <div class="bloque">
+      <h2>Dificultad de preñez</h2>
+      <p class="nota">Vacas preñadas o secas, según cuántas inseminaciones necesitaron. Toca una barra para verlas en Detalle.</p>
+      <figure style="margin:0" id="dificultad-resumen"></figure>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="contenedor hoja" id="panel-atencion" hidden>
+  <div class="bloque">
+    <h2>Atención en los próximos 30 días</h2>
+    <p class="nota">Según F. SECAR y F. PARIR de la planilla. Atrasada = la fecha ya pasó y la vaca sigue en el mismo estado. Toca una vaca para ver su ficha.</p>
+    <div class="listas" id="atencion-pagina"></div>
+  </div>
+</div>
+
+<div class="contenedor" id="panel-detalle" hidden>
+  <nav class="pestanas" role="tablist" aria-label="Secciones del panel">
+    <button class="pestana" role="tab" id="tab-vacas" aria-controls="vista-vacas" aria-selected="true" type="button">Vacas</button>
+    <button class="pestana" role="tab" id="tab-terneras" aria-controls="vista-terneras" aria-selected="false" tabindex="-1" type="button">Terneras</button>
+    <button class="pestana" role="tab" id="tab-registros" aria-controls="vista-registros" aria-selected="false" tabindex="-1" type="button">Registros del bot</button>
+  </nav>
+  <main>
+    <section class="hoja" id="vista-vacas" role="tabpanel" aria-labelledby="tab-vacas">
+      <div class="bloque">
+        <h2 id="titulo-estados">Estado reproductivo</h2>
+        <p class="nota">Toca uno o más estados y usa las listas para filtrar los rankings.</p>
+        <div class="mosaicos" id="mosaicos-vacas" role="group" aria-labelledby="titulo-estados"></div>
+        <div class="filtros" id="filtros-vacas"></div>
+        <p class="estado-filtros" id="estado-filtros-vacas" aria-live="polite"></p>
+      </div>
+      <div class="rejilla">
+        <div class="bloque">
+          <h2 id="titulo-ranking-insem">Ranking de inseminaciones</h2>
+          <p class="nota">Vacas con más inseminaciones en la lactancia actual. La barra indica la dificultad; el círculo, su estado.</p>
+          <figure style="margin:0" id="grafico-insem"></figure>
+        </div>
+        <div class="bloque">
+          <h2>Ranking de partos</h2>
+          <p class="nota">Vacas con más partos (NOP). El círculo es su estado.</p>
+          <figure style="margin:0" id="grafico-nop"></figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="hoja" id="vista-terneras" role="tabpanel" aria-labelledby="tab-terneras" hidden>
+      <div class="bloque">
+        <h2 id="titulo-terneras">Terneras</h2>
+        <p class="nota">Toca Vivas o Muertas para filtrar. La muerte se lee de la columna OBSERVACIONES de la hoja Terneras.</p>
+        <div class="mosaicos dos" id="mosaicos-terneras" role="group" aria-labelledby="titulo-terneras"></div>
+        <div class="filtros" id="filtros-terneras"></div>
+        <p class="estado-filtros" id="estado-filtros-terneras" aria-live="polite"></p>
+      </div>
+      <div class="bloque">
+        <h2>Terneras por padre</h2>
+        <p class="nota">Los 8 toros con más terneras; el resto va en Otros. Toca una barra para filtrar.</p>
+        <figure style="margin:0;max-width:720px" id="grafico-padres"></figure>
+      </div>
+      <div class="bloque">
+        <h2>Listado de terneras</h2>
+        <p class="nota">Toca la madre para ver su ficha.</p>
+        <div class="tabla-envoltura" id="tabla-terneras"></div>
+      </div>
+    </section>
+
+    <section class="hoja" id="vista-registros" role="tabpanel" aria-labelledby="tab-registros" hidden>
+      <div class="bloque">
+        <h2>Últimos registros del bot</h2>
+        <p class="nota">Lo que se registró por Telegram, del más nuevo al más antiguo. Los anulados quedan tachados con su motivo en la hoja Historial.</p>
+        <div class="filtros" id="filtros-registros"></div>
+        <ol class="registros" id="registros"></ol>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="contenedor hoja" id="panel-datos" hidden>
+  <div class="bloque">
+    <h2 id="titulo-tabla-vacas">Vacas</h2>
+    <p class="nota">Todas las vacas, agrupadas por estado reproductivo, con sus observaciones. Toca una fila para ver la ficha completa o un encabezado para ordenar.</p>
+    <div class="filtros" style="margin:0 0 6px">
+      <div class="filtro busqueda"><label for="d-buscar">Buscar ID o DIIO</label><input id="d-buscar" type="search" placeholder="Ej.: 268" autocomplete="off"></div>
+    </div>
+    <div class="tabla-envoltura" id="tabla-vacas"></div>
+  </div>
+</div>
+
+<div class="velo" id="velo" hidden></div>
+<aside class="ficha" id="ficha" role="dialog" aria-modal="true" aria-labelledby="ficha-titulo" hidden></aside>
+<div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var ESTADOS = [
+    { v: 'FRESCA', n: 'Fresca', c: 'var(--e-fresca)' },
+    { v: 'ABIERTA/OK', n: 'Abierta/OK', c: 'var(--e-abierta)' },
+    { v: 'INSEMINADA', n: 'Inseminada', c: 'var(--e-inseminada)' },
+    { v: 'PREÑADA', n: 'Preñada', c: 'var(--e-prenada)' },
+    { v: 'SECA', n: 'Seca', c: 'var(--e-seca)' }
+  ];
+  var ESTADO = {};
+  ESTADOS.forEach(function (e, i) { e.i = i; ESTADO[e.v] = e; });
+  var SIN_ESTADO = { v: '', n: 'Sin estado', c: 'var(--tinta-2)', i: 9 };
+
+  var CATEGORIAS = [
+    { v: 'EN_PRODUCCION', n: 'En producción' },
+    { v: 'SECA', n: 'Secas' },
+    { v: 'VAQUILLA', n: 'Vaquillas sin parto' }
+  ];
+  var BANDAS_DEL = [
+    { v: '0-60', n: '0 a 60', min: 0, max: 60 },
+    { v: '61-120', n: '61 a 120', min: 61, max: 120 },
+    { v: '121-180', n: '121 a 180', min: 121, max: 180 },
+    { v: '181-240', n: '181 a 240', min: 181, max: 240 },
+    { v: '241-305', n: '241 a 305', min: 241, max: 305 },
+    { v: '306+', n: 'Más de 305', min: 306, max: Infinity }
+  ];
+  var DIFICULTAD = [
+    { v: 'facil', n: 'Fácil', r: '1–2', c: 'var(--d-facil)', min: 1, max: 2 },
+    { v: 'dificil', n: 'Difícil', r: '3–4', c: 'var(--d-dificil)', min: 3, max: 4 },
+    { v: 'muy', n: 'Muy difícil', r: '5 o más', c: 'var(--d-muy)', min: 5, max: Infinity }
+  ];
+  function dificultadDe(n) { for (var i = 0; i < DIFICULTAD.length; i++) if (n >= DIFICULTAD[i].min && n <= DIFICULTAD[i].max) return DIFICULTAD[i]; return null; }
+  var GRUPOS_INSEM = [{ v: '0', n: 'Ninguna' }].concat(DIFICULTAD.map(function (d) { return { v: d.v, n: d.n + ' (' + d.r + ')' }; }));
+  var GRUPOS_NOP = [
+    { v: '0', n: 'Sin parto' }, { v: '1', n: '1' }, { v: '2', n: '2' }, { v: '3', n: '3' }, { v: '4+', n: '4 o más' }
+  ];
+  var COMANDOS = {
+    NACIMIENTO: 'Nacimiento', ESTADO: 'Estado reproductivo', PARTO: 'Parto', INSEMINACION: 'Inseminación',
+    OBSERVACION: 'Observación', DIIO: 'Asignar DIIO', NUEVA_VACA: 'Nueva vaca', ANULACION: 'Anulación'
+  };
+
+  var datos = null;
+  var fv = filtrosLimpios();
+  var ft = { estado: [], padre: '', nacidas: '', diio: '', buscar: '' };
+  var fr = { comando: '' };
+  var ordenV = { campo: 'estado', dir: 1 };
+  var ordenT = { campo: 'f_nac', dir: -1 };
+  var limiteV = Infinity, limiteT = 60;
+  var buscarDatos = '';
+  var ultimoFoco = null;
+
+  /* ---------- utilidades ---------- */
+  function $(id) { return document.getElementById(id); }
+  function el(tag, attrs) {
+    var n = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v === null || v === undefined || v === false) return;
+      if (k === 'texto') n.textContent = v;
+      else if (k === 'clase') n.className = v;
+      else if (k === 'estilo') n.setAttribute('style', v);
+      else if (k.indexOf('on') === 0) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? '' : v);
+    });
+    for (var i = 2; i < arguments.length; i++) {
+      var h = arguments[i];
+      if (h === null || h === undefined || h === false) continue;
+      if (Array.isArray(h)) h.forEach(function (x) { if (x) n.appendChild(typeof x === 'string' ? document.createTextNode(x) : x); });
+      else n.appendChild(typeof h === 'string' || typeof h === 'number' ? document.createTextNode(String(h)) : h);
+    }
+    return n;
+  }
+  function vaciar(n) { while (n.firstChild) n.removeChild(n.firstChild); return n; }
+  function num(n) { return (n === null || n === undefined || n === '') ? null : Number(n); }
+  function miles(n) { return Number(n).toLocaleString('es-CL'); }
+  function fecha(iso) { return iso ? iso.slice(8, 10) + '-' + iso.slice(5, 7) + '-' + iso.slice(0, 4) : '—'; }
+  function diasEntre(a, b) {
+    var x = a.split('-').map(Number), y = b.split('-').map(Number);
+    return Math.round((Date.UTC(y[0], y[1] - 1, y[2]) - Date.UTC(x[0], x[1] - 1, x[2])) / 86400000);
+  }
+  function dias(n) { return Math.abs(n) === 1 ? n + ' día' : n + ' días'; }
+  function pct(a, b) { return b ? Math.round(a * 100 / b) + '%' : '0%'; }
+  function arete(texto, grande) { return el('span', { clase: 'arete' + (grande ? ' grande' : ''), texto: texto }); }
+  function idDiio(v) { return el('span', null, arete(v.id), el('span', { clase: 'diio-chico', texto: v.diio ? 'DIIO ' + v.diio : 'Sin DIIO' })); }
+  function dibujo(tipo) {
+    // Vaca de cuerpo de perfil y cara de frente, trazo grueso. Tipos: prod, vaquilla, ternera.
+    var T = { prod: { bw: 80, bh: 40, pata: 20, cab: 1, cuerno: 2, ubre: 1 },
+              vaquilla: { bw: 72, bh: 35, pata: 22, cab: 0.95, cuerno: 1, ubre: 0 },
+              ternera: { bw: 56, bh: 31, pata: 16, cab: 1.12, cuerno: 0, ubre: 0 } }[tipo] || {};
+    var K = '#1e2a36', R = '#f6b8c2', R2 = '#e89aa8', B = '#f4dcbc', G = '#e3e8ed', W = 3;
+    var suelo = 114, by = suelo - T.pata - T.bh, bx = 106 - T.bw - 26 * T.cab, bw = T.bw, bh = T.bh;
+    var id = 'v' + tipo, s = '';
+    var pw = tipo === 'ternera' ? 10 : 12;
+    function pata(x, sombra) {
+      var y = by + bh - 8, h = suelo - y;
+      return '<rect x="' + x + '" y="' + y + '" width="' + pw + '" height="' + h + '" rx="3" fill="' + (sombra ? G : '#fff') + '"/>' +
+        '<path d="M' + x + ' ' + (suelo - 6) + ' h' + pw + ' v3 q0 3 -3 3 h-' + (pw - 6) + ' q-3 0 -3 -3 Z" fill="' + B + '"/>' +
+        '<rect x="' + x + '" y="' + y + '" width="' + pw + '" height="' + h + '" rx="3" fill="none"/>';
+    }
+    var px = tipo === 'ternera' ? [4, 14, bw - 24, bw - 14] : [6, 18, bw - 28, bw - 16];
+    // cola
+    s += '<path d="M' + (bx + 4) + ' ' + (by + 8) + ' C' + (bx - 8) + ' ' + (by + 16) + ' ' + (bx - 8) + ' ' + (by + bh - 4) + ' ' + (bx - 6) + ' ' + (by + bh + 4) + '" fill="none"/>' +
+         '<ellipse cx="' + (bx - 6) + '" cy="' + (by + bh + 7) + '" rx="5" ry="6.5" fill="' + K + '" stroke="none"/>';
+    // patas de atrás (sombreadas) y adelante
+    s += pata(bx + px[0], true) + pata(bx + px[2], true);
+    // ubre
+    if (T.ubre) s += '<path d="M' + (bx + 26) + ' ' + (by + bh - 2) + ' q2 11 12 11 q10 0 12 -11 Z" fill="' + R + '"/>' +
+      '<path d="M' + (bx + 31) + ' ' + (by + bh + 8) + ' v4 M' + (bx + 38) + ' ' + (by + bh + 9) + ' v4 M' + (bx + 45) + ' ' + (by + bh + 8) + ' v4"/>';
+    // cuerpo con manchas y sombra de panza
+    var r = bh / 2, cuerpo = 'M' + (bx + r) + ' ' + by + ' H' + (bx + bw - r) + ' A' + r + ' ' + r + ' 0 0 1 ' + (bx + bw - r) + ' ' + (by + bh) + ' H' + (bx + r) + ' A' + r + ' ' + r + ' 0 0 1 ' + (bx + r) + ' ' + by + ' Z';
+    s += '<clipPath id="' + id + '"><path d="' + cuerpo + '"/></clipPath>' +
+         '<path d="' + cuerpo + '" fill="#fff" stroke="none"/>' +
+         '<g clip-path="url(#' + id + ')" stroke="none">' +
+         '<rect x="' + bx + '" y="' + (by + bh * 0.74) + '" width="' + bw + '" height="' + bh + '" fill="' + G + '"/>' +
+         '<path d="M' + (bx + bw * 0.3) + ' ' + (by - 2) + ' q' + (bw * 0.02) + ' ' + (bh * 0.5) + ' ' + (bw * 0.2) + ' ' + (bh * 0.46) + ' q' + (bw * 0.16) + ' -' + (bh * 0.06) + ' ' + (bw * 0.12) + ' -' + (bh * 0.5) + ' Z" fill="' + K + '"/>' +
+         '<ellipse cx="' + (bx + 4) + '" cy="' + (by + bh * 0.6) + '" rx="' + (bw * 0.08) + '" ry="' + (bh * 0.24) + '" fill="' + K + '"/>' +
+         '<ellipse cx="' + (bx + bw * 0.5) + '" cy="' + (by + bh * 0.66) + '" rx="' + (bw * 0.1) + '" ry="' + (bh * 0.16) + '" fill="' + K + '"/></g>' +
+         '<path d="' + cuerpo + '" fill="none"/>';
+    // patas delanteras encima del cuerpo
+    s += pata(bx + px[1], false) + pata(bx + px[3], false);
+    // cabeza de frente
+    var c = T.cab, hx = bx + bw - 4, hy = by - 30 * c;
+    var cab = '';
+    if (T.cuerno === 2) cab += '<path d="M8 10 Q3 -4 9 -9 Q14 -2 15 8 Z M40 10 Q45 -4 39 -9 Q34 -2 33 8 Z" fill="' + B + '"/>';
+    if (T.cuerno === 1) cab += '<path d="M10 8 Q8 0 12 -3 Q16 1 16 7 Z M38 8 Q40 0 36 -3 Q32 1 32 7 Z" fill="' + B + '"/>';
+    var oy = T.cuerno ? 14 : 16, orx = T.cuerno ? 9 : 11;
+    cab += '<ellipse cx="-2" cy="' + oy + '" rx="' + orx + '" ry="5.5" transform="rotate(' + (T.cuerno ? -12 : 14) + ' -2 ' + oy + ')" fill="#fff"/>' +
+           '<ellipse cx="50" cy="' + oy + '" rx="' + orx + '" ry="5.5" transform="rotate(' + (T.cuerno ? 12 : -14) + ' 50 ' + oy + ')" fill="#fff"/>' +
+           '<rect x="47" y="' + (oy + 2) + '" width="7" height="8" rx="2" fill="#2c6e9e" stroke-width="2"/>';
+    cab += '<path d="M6 14 Q6 2 24 2 Q42 2 42 14 L45 34 H3 Z" fill="#fff"/>';
+    cab += '<path d="M9 5 Q16 1 24 2 Q22 12 13 16 Q7 16 6 12 Z" fill="' + K + '" stroke="none"/>';
+    if (tipo === 'ternera') cab += '<path d="M19 3 q5 -7 10 0 q-5 -3 -10 0 Z" fill="' + K + '" stroke-width="1.5"/>';
+    cab += '<ellipse cx="17" cy="20" rx="2.8" ry="3.6" fill="' + K + '" stroke="none"/><ellipse cx="31" cy="20" rx="2.8" ry="3.6" fill="' + K + '" stroke="none"/>' +
+           '<circle cx="18" cy="18.6" r="1" fill="#fff" stroke="none"/><circle cx="32" cy="18.6" r="1" fill="#fff" stroke="none"/>';
+    cab += '<ellipse cx="24" cy="36" rx="22" ry="12" fill="' + R + '"/>' +
+           '<path d="M5 40 Q24 50 43 40 Q38 47 24 48 Q10 47 5 40 Z" fill="' + R2 + '" stroke="none"/>' +
+           '<ellipse cx="24" cy="36" rx="22" ry="12" fill="none"/>' +
+           '<ellipse cx="17" cy="35" rx="1.6" ry="2.4" fill="' + K + '" stroke="none"/><ellipse cx="31" cy="35" rx="1.6" ry="2.4" fill="' + K + '" stroke="none"/>';
+    s += '<g transform="translate(' + hx + ' ' + hy + ') scale(' + c + ') translate(-24 0)">' + cab + '</g>';
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 0 154 120" aria-hidden="true"><g fill="none" stroke="' + K + '" stroke-width="' + W + '" stroke-linecap="round" stroke-linejoin="round">' + s + '</g></svg>';
+    var span = document.createElement('span');
+    span.innerHTML = svg; // texto fijo del propio panel, sin datos de la planilla
+    return span.firstChild;
+  }
+  function estadoDe(v) { return ESTADO[v] || SIN_ESTADO; }
+  function chipEstado(v) {
+    var e = estadoDe(v);
+    return el('span', { clase: 'ficha-estado', estilo: '--c:' + e.c }, el('span', { clase: 'clave', 'aria-hidden': 'true' }), e.n);
+  }
+  function normal(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim(); }
+
+  /* ---------- carga de datos ---------- */
+  function cargar() {
+    document.body.classList.add('cargando');
+    $('actualizar').disabled = true;
+    if (window.DATOS_LECHERIA) { setTimeout(function () { listo(window.DATOS_LECHERIA); }, 0); return; }
+    if (window.google && google.script && google.script.run) {
+      google.script.url.getLocation(function (loc) {
+        var k = (loc && loc.parameter && loc.parameter.k) || '';
+        google.script.run.withSuccessHandler(listo).withFailureHandler(function (e) { falla(e && e.message); }).datosDashboard(k);
+      });
+      return;
+    }
+    var p = new URLSearchParams(location.search);
+    var api = p.get('api'), k = p.get('k');
+    if (api && k) {
+      fetch(api + '?accion=datos&k=' + encodeURIComponent(k)).then(function (r) { return r.json(); })
+        .then(function (j) { if (j.ok) listo(j.data); else falla(j.error && j.error.message); })
+        .catch(function () { falla('No se pudo conectar con la planilla.'); });
+      return;
+    }
+    falla('Abre el panel con su enlace: en la planilla, menú Lechería → Ver clave del bot y enlace del panel.');
+  }
+
+  function listo(d) {
+    datos = d;
+    datos.vacas.forEach(function (v) {
+      v.del = num(v.del); v.nop = num(v.nop); v.n_insem = num(v.n_insem); v.dias_insem = num(v.dias_insem);
+      v.banda = bandaDel(v.del);
+      v.grupoInsem = v.n_insem ? dificultadDe(v.n_insem).v : '0';
+      v.grupoNop = v.nop ? (v.nop >= 4 ? '4+' : String(v.nop)) : '0';
+      v.estadoDiio = !v.diio ? 'sin' : (/^\d{8}$/.test(v.diio) ? 'con' : 'otro');
+      v.obsTextos = (v.obs || []).map(function (o) { return o.texto; });
+    });
+    datos.terneras.forEach(function (t) {
+      t.estadoDiio = !t.diio ? 'sin' : (/^\d{8}$/.test(t.diio) ? 'con' : 'otro');
+      t.edad_dias = num(t.edad_dias);
+    });
+    document.body.classList.remove('cargando');
+    $('actualizar').disabled = false;
+    var g = datos.generado || '';
+    $('fuente-datos').textContent = 'Datos de la planilla al ' + fecha(g.slice(0, 10)) + (g.length > 10 ? ' a las ' + g.slice(11, 16) : '') + '.';
+    render();
+  }
+
+  function falla(mensaje) {
+    document.body.classList.remove('cargando');
+    $('actualizar').disabled = false;
+    $('fuente-datos').textContent = 'No se pudieron cargar los datos.';
+    if (datos) { avisoTemporal(mensaje || 'No se pudo actualizar.'); return; }
+    var hoja = vaciar($('vista-vacas'));
+    hoja.appendChild(el('div', { clase: 'mensaje' },
+      el('h2', { texto: 'No se pudo abrir el panel' }),
+      el('p', { texto: mensaje || 'Error desconocido.' }),
+      el('p', { clase: 'tenue', texto: 'Si el problema sigue, revisa que la aplicación web esté implementada y que el enlace tenga ?k= con la clave del panel.' })));
+  }
+
+  function avisoTemporal(texto) {
+    var t = $('tooltip');
+    t.textContent = texto; t.hidden = false; t.style.left = '20px'; t.style.top = '20px';
+    setTimeout(function () { t.hidden = true; }, 4000);
+  }
+
+  function bandaDel(d) {
+    if (d === null || d === undefined) return '';
+    for (var i = 0; i < BANDAS_DEL.length; i++) if (d >= BANDAS_DEL[i].min && d <= BANDAS_DEL[i].max) return BANDAS_DEL[i].v;
+    return d < 0 ? '0-60' : '';
+  }
+
+  /* ---------- filtros de vacas ---------- */
+  function pasaV(v, sin) {
+    if (sin !== 'estados' && fv.estados.length && fv.estados.indexOf(v.estado) < 0) return false;
+    if (sin !== 'categoria' && fv.categoria && v.categoria !== fv.categoria) return false;
+    if (sin !== 'partos' && fv.partos && v.grupoNop !== fv.partos) return false;
+    if (sin !== 'del' && fv.del && (fv.del === 'sin' ? v.del !== null : v.banda !== fv.del)) return false;
+    if (sin !== 'insem' && fv.insem && v.grupoInsem !== fv.insem) return false;
+    if (sin !== 'diio' && fv.diio && v.estadoDiio !== fv.diio) return false;
+    if (sin !== 'obs' && fv.obs && v.obsTextos.indexOf(fv.obs) < 0) return false;
+    if (sin !== 'buscar' && fv.buscar) {
+      var q = normal(fv.buscar);
+      if (normal(v.id).indexOf(q) < 0 && normal(v.diio).indexOf(q) < 0) return false;
+    }
+    return true;
+  }
+  function vacasFiltradas(sin) { return datos.vacas.filter(function (v) { return pasaV(v, sin); }); }
+  function filtrosLimpios() { return { estados: [], categoria: '', partos: '', del: '', insem: '', diio: '', obs: '', buscar: '' }; }
+  function hayFiltrosV() { return fv.estados.length || fv.categoria || fv.partos || fv.del || fv.insem || fv.diio || fv.obs || fv.buscar; }
+
+  /* ---------- render general ---------- */
+  function render() {
+    renderResumen();
+    renderPanelResumen();
+    renderVacas();
+    renderTerneras();
+    renderRegistros();
+  }
+
+  function renderResumen() {
+    var vacas = datos.vacas, n = vacas.length;
+    var prod = vacas.filter(function (v) { return v.categoria === 'EN_PRODUCCION'; }).length;
+    var secas = vacas.filter(function (v) { return v.categoria === 'SECA'; }).length;
+    var vaq = vacas.filter(function (v) { return v.categoria === 'VAQUILLA'; }).length;
+    var vivas = datos.terneras.filter(function (t) { return !t.muerta; }).length;
+    var dl = vaciar($('resumen'));
+    function dato(valor, etiqueta, tipo, ayuda) {
+      return el('div', { clase: 'dato' + (tipo ? '' : ' principal'), title: ayuda || null },
+        tipo ? dibujo(tipo) : null,
+        el('div', { clase: 'texto-dato' }, el('dt', { texto: etiqueta }), el('dd', { texto: miles(valor) })));
+    }
+    dl.appendChild(dato(n, 'vacas en total (' + secas + ' secas)', '', 'Todas las vacas vigentes de la hoja Vacas.'));
+    dl.appendChild(dato(prod, 'en producción (' + pct(prod, n) + ')', 'prod', 'Vacas con parto registrado y estado distinto de SECA.'));
+    dl.appendChild(dato(vaq, 'vaquillas sin parto', 'vaquilla', 'Sin fecha de parto ni N° de partos en la planilla.'));
+    dl.appendChild(dato(vivas, 'terneras vivas', 'ternera', datos.terneras.length + ' terneras registradas; ' + (datos.terneras.length - vivas) + ' marcadas como muertas.'));
+  }
+
+  /* ---------- panel Resumen ---------- */
+  function renderPanelResumen() {
+    var n = datos.vacas.length;
+    barrasVerticales($('estado-resumen'), ESTADOS.map(function (e) {
+      var c = datos.vacas.filter(function (v) { return v.estado === e.v; }).length;
+      return { n: e.n, sub: c + (c === 1 ? ' vaca' : ' vacas'), c: e.c, cant: c, total: n,
+        tip: c + (c === 1 ? ' vaca' : ' vacas') + '|' + e.n + ', ' + pct(c, n) + ' del rebaño. Ver en Datos.',
+        onclick: function () { buscarDatos = ''; $('d-buscar').value = ''; renderTablaV(); irA('datos', 'grupo-' + e.i); } };
+    }));
+    renderDificultad();
+    renderAtencion(datos.vacas, 'atencion-pagina', 10);
+    renderTablaV();
+    renderCalor($('grafico-del'), datos.vacas.filter(function (v) { return v.del !== null; }),
+      datos.vacas.filter(function (v) { return v.del === null; }).length);
+    renderNacimientos(datos.terneras, $('grafico-nac-resumen'));
+  }
+
+  function renderDificultad() {
+    var fig = vaciar($('dificultad-resumen'));
+    var fin = datos.vacas.filter(function (v) { return (v.estado === 'PREÑADA' || v.estado === 'SECA') && v.n_insem > 0; });
+    var proceso = datos.vacas.filter(function (v) { return v.estado === 'INSEMINADA'; });
+    if (!fin.length) { fig.appendChild(el('p', { clase: 'vacio', texto: 'Aún no hay vacas preñadas o secas con inseminaciones registradas.' })); return; }
+    var prom = fin.reduce(function (a, v) { return a + v.n_insem; }, 0) / fin.length;
+    fig.appendChild(el('p', { clase: 'cifra' }, el('b', { texto: prom.toFixed(1).replace('.', ',') }), el('span', { texto: 'inseminaciones por preñez, en promedio' })));
+    barrasVerticales(fig, DIFICULTAD.map(function (d) {
+      var c = fin.filter(function (v) { return v.n_insem >= d.min && v.n_insem <= d.max; }).length;
+      return { n: d.n + ' (' + d.r + ')', sub: c + (c === 1 ? ' vaca' : ' vacas'), c: d.c, cant: c, total: fin.length,
+        tip: c + (c === 1 ? ' vaca' : ' vacas') + '|' + d.n + ': ' + d.r + ' inseminaciones. Ver en Detalle.',
+        onclick: function () { fv = filtrosLimpios(); fv.estados = ['PREÑADA', 'SECA']; fv.insem = d.v; limiteV = Infinity; renderVacas(); irA('detalle', 'titulo-ranking-insem'); } };
+    }), true);
+    var largas = proceso.filter(function (v) { return v.n_insem >= 3; }).length;
+    fig.appendChild(el('p', { clase: 'eje-nota', texto: 'Se cuentan ' + fin.length + ' vacas. Aparte, ' + proceso.length + ' inseminadas siguen sin confirmar' +
+      (largas ? ' (' + largas + ' ya llevan 3 o más).' : '.') }));
+  }
+
+  var NS = 'http://www.w3.org/2000/svg';
+  function sv(tag, attrs, hijos) {
+    var n = document.createElementNS(NS, tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      var v = attrs[k];
+      if (v === null || v === undefined) return;
+      if (k === 'texto') n.textContent = v;
+      else if (k === 'onclick') { n.addEventListener('click', v); n.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); v(); } }); }
+      else n.setAttribute(k, v);
+    });
+    (hijos || []).forEach(function (h) { if (h) n.appendChild(h); });
+    return n;
+  }
+
+  /* Barras verticales en porcentaje, con eje Y en %. */
+  function barrasVerticales(fig, items, agregar) {
+    if (!agregar) vaciar(fig);
+    var W = 520, L = 44, top = 26, base = 206, H = 262;
+    var pcs = items.map(function (it) { return it.total ? it.cant * 100 / it.total : 0; });
+    var maxP = Math.max.apply(null, pcs.concat([1]));
+    var paso = maxP > 50 ? 20 : 10, tope = Math.max(paso, Math.ceil(maxP / paso) * paso);
+    function y(p) { return base - p / tope * (base - top); }
+    var g = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'grafico-svg', role: 'img', 'aria-label': items.map(function (it, i) { return it.n + ' ' + Math.round(pcs[i]) + '%'; }).join(', ') });
+    for (var t = 0; t <= tope; t += paso) {
+      g.appendChild(sv('line', { x1: L, x2: W, y1: y(t), y2: y(t), style: 'stroke:' + (t ? 'var(--linea)' : 'var(--base)') }));
+      g.appendChild(sv('text', { x: L - 8, y: y(t) + 4, 'text-anchor': 'end', 'font-size': 12.5, style: 'fill:var(--tinta-2)', texto: t + '%' }));
+    }
+    var cw = (W - L) / items.length, bw = Math.min(cw * 0.56, 64);
+    items.forEach(function (it, i) {
+      var cx = L + cw * i + cw / 2, p = pcs[i];
+      if (p > 0) g.appendChild(sv('rect', { x: cx - bw / 2, y: y(p), width: bw, height: Math.max(base - y(p), 1), rx: 4, style: 'fill:' + it.c,
+        tabindex: 0, role: 'button', 'aria-label': it.n + ': ' + it.sub, 'data-tip': it.tip, onclick: it.onclick }));
+      g.appendChild(sv('text', { x: cx, y: y(p) - 7, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 600, style: 'fill:var(--tinta)', texto: Math.round(p) + '%' }));
+      g.appendChild(sv('text', { x: cx, y: base + 20, 'text-anchor': 'middle', 'font-size': 13.5, style: 'fill:var(--tinta)', texto: it.n }));
+      g.appendChild(sv('text', { x: cx, y: base + 38, 'text-anchor': 'middle', 'font-size': 12, style: 'fill:var(--tinta-2)', texto: it.sub }));
+    });
+    fig.appendChild(g);
+  }
+
+  /* Tabla de calor: tramos de días en leche x estado. */
+  function renderCalor(fig, lista, excluidas) {
+    vaciar(fig);
+    if (!lista.length) { fig.appendChild(el('p', { clase: 'vacio', texto: 'No hay vacas con parto registrado.' })); return; }
+    function atrasada(v) { return (v.estado === 'ABIERTA/OK' && v.del > 120) || (v.estado === 'INSEMINADA' && v.del > 180); }
+    var max = 1;
+    BANDAS_DEL.forEach(function (b) { ESTADOS.forEach(function (e) { max = Math.max(max, lista.filter(function (v) { return v.banda === b.v && v.estado === e.v; }).length); }); });
+    var t = el('table', { clase: 'calor' });
+    var CORTO = { 'FRESCA': 'Fresca', 'ABIERTA/OK': 'Abierta', 'INSEMINADA': 'Insem.', 'PREÑADA': 'Preñada', 'SECA': 'Seca' };
+    t.appendChild(el('colgroup', null, el('col', { clase: 'cab' }), ESTADOS.map(function () { return el('col'); })));
+    t.appendChild(el('thead', null, el('tr', null, el('th', { texto: '' }), ESTADOS.map(function (e) {
+      return el('th', { scope: 'col', title: e.n }, el('span', { clase: 'largo', texto: e.n }), el('span', { clase: 'corto', texto: CORTO[e.v] || e.n }));
+    }))));
+    var tb = el('tbody');
+    var hayAtraso = false;
+    BANDAS_DEL.forEach(function (b) {
+      tb.appendChild(el('tr', null, el('th', { clase: 'fila', scope: 'row' }, el('span', { clase: 'largo', texto: b.n }), el('span', { clase: 'corto', texto: b.n.replace('Más de ', '+') })), ESTADOS.map(function (e) {
+        var vs = lista.filter(function (v) { return v.banda === b.v && v.estado === e.v; }), c = vs.length;
+        if (!c) return el('td');
+        var tono = 18 + 82 * c / max, al = vs.some(atrasada);
+        if (al) hayAtraso = true;
+        return el('td', null, el('button', { type: 'button', clase: (tono > 58 ? 'oscuro' : '') + (al ? ' alerta' : ''), estilo: '--c:' + e.c + ';--t:' + tono.toFixed(0) + '%',
+          texto: String(c), 'aria-label': e.n + ', ' + b.n + ' días: ' + c + (c === 1 ? ' vaca' : ' vacas') + (al ? ', con atrasos' : '') + '. Ver en Detalle.',
+          'data-tip': c + (c === 1 ? ' vaca' : ' vacas') + '|' + e.n + ', ' + b.n + ' días' + (al ? '. Hay vacas atrasadas.' : ''),
+          onclick: function () { fv = filtrosLimpios(); fv.estados = [e.v]; fv.del = b.v; limiteV = Infinity; renderVacas(); irA('detalle', 'titulo-estados'); } }));
+      })));
+    });
+    t.appendChild(tb);
+    fig.appendChild(el('div', { clase: 'tabla-envoltura' }, t));
+    var notas = [];
+    if (hayAtraso) notas.push('Borde oscuro: hay vacas atrasadas (abierta con más de 120 días o inseminada con más de 180).');
+    if (excluidas) notas.push('No aparecen ' + excluidas + ' vaquillas sin parto.');
+    if (notas.length) fig.appendChild(el('p', { clase: 'eje-nota', texto: notas.join(' ') }));
+  }
+
+  var PAGINAS = ['resumen', 'atencion', 'detalle', 'datos'];
+  function mostrarPanel(nombre) {
+    PAGINAS.forEach(function (p) {
+      $('panel-' + p).hidden = p !== nombre;
+      $('ver-' + p).setAttribute('aria-pressed', p === nombre ? 'true' : 'false');
+    });
+  }
+  function irA(nombre, idDestino) {
+    mostrarPanel(nombre);
+    if (nombre === 'detalle') activar('vacas');
+    var d = idDestino && $(idDestino);
+    if (d) setTimeout(function () { d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30);
+    else window.scrollTo(0, 0);
+  }
+
+  /* ---------- pestaña Vacas ---------- */
+  function renderVacas() {
+    renderMosaicosV();
+    renderFiltrosV();
+    var lista = vacasFiltradas();
+    pintarEstadoV(lista);
+    renderRanking($('grafico-insem'), lista, 'n_insem', 'inseminaciones');
+    renderRanking($('grafico-nop'), lista, 'nop', 'partos');
+  }
+
+  function pintarEstadoV(lista) {
+    var est = vaciar($('estado-filtros-vacas'));
+    est.appendChild(document.createTextNode('Mostrando '));
+    est.appendChild(el('strong', { texto: miles(lista.length) }));
+    est.appendChild(document.createTextNode(' de ' + miles(datos.vacas.length) + ' vacas. '));
+    if (hayFiltrosV()) est.appendChild(el('button', { clase: 'boton-texto', type: 'button', texto: 'Quitar filtros', onclick: function () {
+      fv = filtrosLimpios(); limiteV = Infinity; renderVacas();
+    } }));
+  }
+
+  function renderMosaicosV() {
+    var cont = vaciar($('mosaicos-vacas'));
+    cont.classList.toggle('con-seleccion', fv.estados.length > 0);
+    ESTADOS.forEach(function (e) {
+      var activo = fv.estados.indexOf(e.v) >= 0;
+      cont.appendChild(el('button', {
+        clase: 'mosaico', type: 'button', 'aria-pressed': activo ? 'true' : 'false', estilo: '--c:' + e.c,
+        onclick: function () {
+          var i = fv.estados.indexOf(e.v);
+          if (i >= 0) fv.estados.splice(i, 1); else fv.estados.push(e.v);
+          limiteV = Infinity; renderVacas();
+        }
+      }, el('span', { clase: 'clave', 'aria-hidden': 'true' }), el('span', { clase: 'nombre', texto: e.n })));
+    });
+  }
+
+  function selectFiltro(id, etiqueta, clave, opciones, estado, alCambiar) {
+    var sel = el('select', { id: id, clase: estado[clave] ? 'activo' : '' });
+    opciones.forEach(function (o) {
+      var op = el('option', { value: o.v, texto: o.n });
+      if (o.v === estado[clave]) op.selected = true;
+      sel.appendChild(op);
+    });
+    sel.addEventListener('change', function () { estado[clave] = sel.value; alCambiar(); });
+    return el('div', { clase: 'filtro' }, el('label', { for: id, texto: etiqueta }), sel);
+  }
+
+  function conteo(lista, f) {
+    var m = {};
+    lista.forEach(function (x) { var k = f(x); m[k] = (m[k] || 0) + 1; });
+    return m;
+  }
+
+  function renderFiltrosV() {
+    var cont = vaciar($('filtros-vacas'));
+    var re = function () { limiteV = Infinity; renderVacas(); };
+    var c;
+    c = conteo(vacasFiltradas('categoria'), function (v) { return v.categoria; });
+    cont.appendChild(selectFiltro('f-categoria', 'Categoría', 'categoria',
+      [{ v: '', n: 'Todas' }].concat(CATEGORIAS.map(function (x) { return { v: x.v, n: x.n + ' (' + (c[x.v] || 0) + ')' }; })), fv, re));
+    c = conteo(vacasFiltradas('partos'), function (v) { return v.grupoNop; });
+    cont.appendChild(selectFiltro('f-partos', 'N° de partos', 'partos',
+      [{ v: '', n: 'Todos' }].concat(GRUPOS_NOP.map(function (x) { return { v: x.v, n: x.n + ' (' + (c[x.v] || 0) + ')' }; })), fv, re));
+    c = conteo(vacasFiltradas('del'), function (v) { return v.del === null ? 'sin' : v.banda; });
+    cont.appendChild(selectFiltro('f-del', 'Días en leche', 'del',
+      [{ v: '', n: 'Todos' }].concat(BANDAS_DEL.map(function (x) { return { v: x.v, n: x.n + ' (' + (c[x.v] || 0) + ')' }; }))
+        .concat([{ v: 'sin', n: 'Sin parto (' + (c.sin || 0) + ')' }]), fv, re));
+    c = conteo(vacasFiltradas('insem'), function (v) { return v.grupoInsem; });
+    cont.appendChild(selectFiltro('f-insem', 'Inseminaciones', 'insem',
+      [{ v: '', n: 'Todas' }].concat(GRUPOS_INSEM.map(function (x) { return { v: x.v, n: x.n + ' (' + (c[x.v] || 0) + ')' }; })), fv, re));
+    c = conteo(vacasFiltradas('diio'), function (v) { return v.estadoDiio; });
+    cont.appendChild(selectFiltro('f-diio', 'DIIO', 'diio', [
+      { v: '', n: 'Todos' }, { v: 'con', n: 'Con DIIO de 8 dígitos (' + (c.con || 0) + ')' },
+      { v: 'sin', n: 'Sin DIIO (' + (c.sin || 0) + ')' }, { v: 'otro', n: 'Otro formato (' + (c.otro || 0) + ')' }], fv, re));
+    var mapaObs = {};
+    vacasFiltradas('obs').forEach(function (v) { v.obsTextos.forEach(function (t) { mapaObs[t] = (mapaObs[t] || 0) + 1; }); });
+    var obs = Object.keys(mapaObs).sort(function (a, b) { return mapaObs[b] - mapaObs[a] || a.localeCompare(b); });
+    if (fv.obs && obs.indexOf(fv.obs) < 0) obs.unshift(fv.obs);
+    cont.appendChild(selectFiltro('f-obs', 'Observación', 'obs',
+      [{ v: '', n: 'Todas' }].concat(obs.map(function (t) { return { v: t, n: t + ' (' + (mapaObs[t] || 0) + ')' }; })), fv, re));
+    var input = el('input', { id: 'f-buscar', type: 'search', placeholder: 'Ej.: 268', value: fv.buscar, clase: fv.buscar ? 'activo' : '', autocomplete: 'off' });
+    var espera = null;
+    input.addEventListener('input', function () {
+      clearTimeout(espera);
+      espera = setTimeout(function () {
+        fv.buscar = input.value.trim(); limiteV = Infinity;
+        renderMosaicosV(); renderTodoMenosFiltrosV();
+        input.classList.toggle('activo', !!fv.buscar);
+      }, 200);
+    });
+    cont.appendChild(el('div', { clase: 'filtro busqueda' }, el('label', { for: 'f-buscar', texto: 'Buscar ID o DIIO' }), input));
+  }
+
+  function renderTodoMenosFiltrosV() {
+    var foco = document.activeElement;
+    var lista = vacasFiltradas();
+    pintarEstadoV(lista);
+    renderRanking($('grafico-insem'), lista, 'n_insem', 'inseminaciones');
+    renderRanking($('grafico-nop'), lista, 'nop', 'partos');
+    if (foco && foco.id === 'f-buscar') foco.focus();
+  }
+
+  function renderAtencion(lista, idCont, limite, alVerTodas) {
+    var cont = vaciar($(idCont || 'atencion'));
+    var hoy = datos.hoy;
+    var secar = lista.filter(function (v) { return v.f_secar; }).map(function (v) { return { v: v, f: v.f_secar, d: diasEntre(hoy, v.f_secar) }; })
+      .filter(function (x) { return x.d <= 30; }).sort(function (a, b) { return a.d - b.d; });
+    var parir = lista.filter(function (v) { return v.f_parir; }).map(function (v) { return { v: v, f: v.f_parir, d: diasEntre(hoy, v.f_parir) }; })
+      .filter(function (x) { return x.d <= 30; }).sort(function (a, b) { return a.d - b.d; });
+    cont.appendChild(listaEventos('Por secar', secar, 'F. secar', 'Sigue PREÑADA y ya pasó su fecha de secado.', limite, alVerTodas));
+    cont.appendChild(listaEventos('Por parir', parir, 'F. parir', 'Ya pasó su fecha de parto y no hay parto registrado.', limite, alVerTodas));
+  }
+
+  function listaEventos(titulo, filas, etiquetaFecha, ayudaAtraso, limite, alVerTodas) {
+    limite = limite || 8;
+    var caja = el('div', { clase: 'lista' });
+    var atrasadas = filas.filter(function (x) { return x.d < 0; }).length;
+    caja.appendChild(el('h3', null, titulo + ' ', el('span', { texto: '(' + filas.length + (atrasadas ? ', ' + atrasadas + (atrasadas === 1 ? ' atrasada' : ' atrasadas') : '') + '), según ' + etiquetaFecha })));
+    if (!filas.length) { caja.appendChild(el('p', { clase: 'vacio', texto: 'Ninguna en los próximos 30 días.' })); return caja; }
+    var ol = el('ol');
+    var mostrar = filas.slice(0, limite);
+    function pintar(items) {
+      vaciar(ol);
+      items.forEach(function (x) {
+        var plazo = x.d < 0
+          ? el('span', { clase: 'estado-aviso', title: ayudaAtraso }, el('span', { clase: 'icono', 'aria-hidden': 'true', texto: '⚠' }), 'Atrasada ' + dias(-x.d))
+          : el('span', { texto: x.d === 0 ? 'Hoy' : 'En ' + dias(x.d) });
+        ol.appendChild(el('li', null, el('button', { clase: 'fila-evento', type: 'button', onclick: function () { abrirFicha(x.v.id); },
+          'aria-label': 'Vaca ' + x.v.id + ', ' + etiquetaFecha + ' ' + fecha(x.f) + ', ' + (x.d < 0 ? 'atrasada ' + dias(-x.d) : 'en ' + dias(x.d)) },
+          idDiio(x.v), el('span', { clase: 'fecha', texto: fecha(x.f) }), el('span', { clase: 'plazo' }, plazo))));
+      });
+    }
+    pintar(mostrar);
+    caja.appendChild(ol);
+    if (filas.length > limite) {
+      var b = el('button', { clase: 'boton-texto mas', type: 'button', texto: 'Ver todas (' + filas.length + ')' });
+      b.addEventListener('click', function () { if (alVerTodas) { alVerTodas(); return; } pintar(filas); b.remove(); });
+      caja.appendChild(b);
+    }
+    return caja;
+  }
+
+  var verTodoRanking = {};
+  function renderRanking(fig, lista, campo, unidad) {
+    vaciar(fig);
+    var porDificultad = campo === 'n_insem';
+    var filas = lista.filter(function (v) { return v[campo] > 0; }).sort(function (a, b) {
+      return b[campo] - a[campo] || (Number(a.id) || 0) - (Number(b.id) || 0);
+    });
+    if (!filas.length) { fig.appendChild(el('p', { clase: 'vacio', texto: 'No hay vacas con ' + unidad + ' con estos filtros.' })); return; }
+    var presentes = ESTADOS.filter(function (e) { return filas.some(function (v) { return v.estado === e.v; }); });
+    var leyenda = el('ul', { clase: 'leyenda', 'aria-label': 'Colores' });
+    if (porDificultad) DIFICULTAD.forEach(function (d) { leyenda.appendChild(el('li', null, el('span', { clase: 'muestra', estilo: '--c:' + d.c, 'aria-hidden': 'true' }), d.n + ' (' + d.r + ')')); });
+    leyenda.appendChild(el('li', { clase: 'separador', texto: 'Estado:' }));
+    presentes.forEach(function (e) { leyenda.appendChild(el('li', null, el('span', { clase: 'muestra redonda', estilo: '--c:' + e.c, 'aria-hidden': 'true' }), e.n)); });
+    fig.appendChild(leyenda);
+    var max = filas[0][campo];
+    var todas = !!verTodoRanking[campo];
+    var barras = el('div', { clase: 'barras ranking', role: 'list' });
+    (todas ? filas : filas.slice(0, 15)).forEach(function (v) {
+      var e = estadoDe(v.estado), d = porDificultad ? dificultadDe(v[campo]) : null;
+      var color = d ? d.c : 'var(--serie)';
+      barras.appendChild(el('span', { clase: 'etiqueta' }, idDiio(v), el('span', { clase: 'punto-estado', estilo: '--c:' + e.c, title: e.n, 'aria-hidden': 'true' })));
+      barras.appendChild(el('span', { clase: 'carril', role: 'listitem' },
+        el('span', { clase: 'barra', estilo: 'width:' + (v[campo] * 100 / max) + '%' },
+          el('button', { clase: 'segmento', type: 'button', estilo: '--c:' + color + ';flex:1 1 0',
+            'aria-label': 'Vaca ' + v.id + ': ' + v[campo] + ' ' + unidad + (d ? ', ' + d.n.toLowerCase() : '') + ', ' + e.n + '. Abrir ficha.',
+            'data-tip': v[campo] + ' ' + unidad + '|Vaca ' + v.id + (d ? ', ' + d.n.toLowerCase() : '') + '. Estado: ' + e.n, onclick: function () { abrirFicha(v.id); } })),
+        el('span', { clase: 'total', texto: String(v[campo]) })));
+    });
+    fig.appendChild(barras);
+    if (filas.length > 15) {
+      fig.appendChild(el('button', { clase: 'boton-texto mas', type: 'button', texto: todas ? 'Ver menos' : 'Ver más (' + filas.length + ' vacas)',
+        onclick: function () { verTodoRanking[campo] = !todas; renderRanking(fig, lista, campo, unidad); } }));
+    }
+  }
+
+  function alternarTabla(crear) {
+    var caja = el('div');
+    var boton = el('button', { clase: 'boton-texto', type: 'button', texto: 'Ver como tabla', 'aria-expanded': 'false' });
+    var vista = null;
+    boton.addEventListener('click', function () {
+      if (vista) { vista.remove(); vista = null; boton.textContent = 'Ver como tabla'; boton.setAttribute('aria-expanded', 'false'); return; }
+      vista = el('div', { clase: 'vista-tabla' }, crear());
+      caja.appendChild(vista); boton.textContent = 'Ocultar tabla'; boton.setAttribute('aria-expanded', 'true');
+    });
+    caja.appendChild(boton);
+    return caja;
+  }
+
+  var COLUMNAS_V = [
+    { c: 'id', n: 'ID', num: false },
+    { c: 'diio', n: 'DIIO' },
+    { c: 'estado', n: 'Estado' },
+    { c: 'nop', n: 'Partos', num: true },
+    { c: 'del', n: 'DEL', num: true, t: 'Días en leche' },
+    { c: 'n_insem', n: 'Insem.', num: true, t: 'Inseminaciones en la lactancia' },
+    { c: 'dias_insem', n: 'Días insem.', num: true, t: 'Días desde la última inseminación' },
+    { c: 'f_secar', n: 'F. secar' },
+    { c: 'f_parir', n: 'F. parir' },
+    { c: 'obs', n: 'Observaciones' }
+  ];
+
+  function valorOrden(v, c) {
+    if (c === 'id') { var n = Number(v.id); return isNaN(n) ? 1e12 : n; }
+    if (c === 'estado') return estadoDe(v.estado).i;
+    if (c === 'obs') return v.obsTextos.join(' | ');
+    var x = v[c];
+    return x === null || x === undefined || x === '' ? null : x;
+  }
+
+  function ordenar(lista, orden, valor) {
+    return lista.slice().sort(function (a, b) {
+      var x = valor(a, orden.campo), y = valor(b, orden.campo);
+      if (x === null && y === null) return 0;
+      if (x === null) return 1;
+      if (y === null) return -1;
+      if (x < y) return -orden.dir;
+      if (x > y) return orden.dir;
+      var ia = Number(a.id !== undefined ? a.id : a.arete), ib = Number(b.id !== undefined ? b.id : b.arete);
+      return (isNaN(ia) || isNaN(ib)) ? 0 : ia - ib;
+    });
+  }
+
+  function encabezado(cols, orden, alOrdenar) {
+    return el('thead', null, el('tr', null, cols.map(function (col) {
+      var th = el('th', { clase: col.num ? 'num' : '', scope: 'col', title: col.t || null,
+        'aria-sort': orden.campo === col.c ? (orden.dir > 0 ? 'ascending' : 'descending') : null });
+      th.appendChild(el('button', { type: 'button', texto: col.n, onclick: function () {
+        if (orden.campo === col.c) orden.dir = -orden.dir; else { orden.campo = col.c; orden.dir = 1; }
+        alOrdenar();
+      } }));
+      return th;
+    })));
+  }
+
+  function renderTablaV() {
+    var q = normal(buscarDatos);
+    var lista = datos.vacas.filter(function (v) { return !q || normal(v.id).indexOf(q) >= 0 || normal(v.diio).indexOf(q) >= 0; });
+    var cont = vaciar($('tabla-vacas'));
+    $('titulo-tabla-vacas').textContent = 'Vacas (' + lista.length + (q ? ' de ' + datos.vacas.length : '') + ')';
+    if (!lista.length) { cont.appendChild(el('p', { clase: 'vacio', texto: 'No hay vacas con estos filtros.' })); return; }
+    var filas = ordenar(lista, ordenV, valorOrden);
+    var t = el('table', { clase: 'tabla' });
+    t.appendChild(encabezado(COLUMNAS_V, ordenV, function () { renderTablaV(); }));
+    var tb = el('tbody');
+    var grupoActual = null;
+    var cuenta = {};
+    filas.forEach(function (v) { cuenta[v.estado] = (cuenta[v.estado] || 0) + 1; });
+    filas.slice(0, limiteV).forEach(function (v) {
+      if (ordenV.campo === 'estado' && v.estado !== grupoActual) {
+        grupoActual = v.estado;
+        tb.appendChild(el('tr', { clase: 'grupo', id: 'grupo-' + estadoDe(v.estado).i }, el('td', { colspan: String(COLUMNAS_V.length) }, chipEstado(v.estado), el('span', { clase: 'tenue', texto: '  ' + (cuenta[v.estado] || 0) + (cuenta[v.estado] === 1 ? ' vaca' : ' vacas') }))));
+      }
+      var tr = el('tr', { tabindex: '0', 'aria-label': 'Vaca ' + v.id + ', ' + estadoDe(v.estado).n + '. Abrir ficha.' },
+        el('td', null, arete(v.id)),
+        el('td', { texto: v.diio || '—', clase: v.diio ? '' : 'tenue' }),
+        el('td', null, chipEstado(v.estado)),
+        el('td', { clase: 'num', texto: v.nop === null ? '—' : String(v.nop) }),
+        el('td', { clase: 'num', texto: v.del === null ? '—' : String(v.del) }),
+        el('td', { clase: 'num', texto: v.n_insem === null ? '—' : String(v.n_insem) }),
+        el('td', { clase: 'num', texto: v.dias_insem === null ? '—' : String(v.dias_insem) }),
+        el('td', { texto: fecha(v.f_secar) }),
+        el('td', { texto: fecha(v.f_parir) }),
+        el('td', { clase: 'obs', texto: v.obsTextos.join(' | ') || '' }));
+      tr.addEventListener('click', function () { abrirFicha(v.id); });
+      tr.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirFicha(v.id); } });
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    cont.appendChild(t);
+    if (filas.length > limiteV) {
+      cont.appendChild(el('button', { clase: 'boton mas', type: 'button', texto: 'Mostrar las ' + filas.length + ' vacas',
+        onclick: function () { limiteV = Infinity; renderTablaV(); } }));
+    }
+  }
+
+  /* ---------- ficha de la vaca ---------- */
+  function abrirFicha(id) {
+    var v = datos.vacas.filter(function (x) { return String(x.id) === String(id); })[0];
+    if (!v) return;
+    ultimoFoco = document.activeElement;
+    var f = vaciar($('ficha'));
+    f.appendChild(el('button', { clase: 'boton cerrar', type: 'button', texto: 'Cerrar', onclick: cerrarFicha }));
+    f.appendChild(el('div', { clase: 'encabezado' }, arete(v.id, true),
+      el('div', null, el('h2', { id: 'ficha-titulo', clase: 'oculto-visual', texto: 'Ficha de la vaca ' + v.id }),
+        chipEstado(v.estado), el('p', { texto: v.diio ? 'DIIO ' + v.diio : 'Sin DIIO' }),
+        el('p', { texto: CATEGORIAS.filter(function (c) { return c.v === v.categoria; }).map(function (c) { return c.n; })[0] || '' }))));
+    function dato(t, valor) { return el('div', null, el('dt', { texto: t }), el('dd', { texto: valor })); }
+    var hoy = datos.hoy;
+    var plazo = function (iso) { if (!iso) return '—'; var d = diasEntre(hoy, iso); return fecha(iso) + (d < 0 ? ' (hace ' + dias(-d) + ')' : d === 0 ? ' (hoy)' : ' (en ' + dias(d) + ')'); };
+    f.appendChild(el('dl', { clase: 'datos' },
+      dato('N° de partos', v.nop === null ? 'Sin parto' : String(v.nop)),
+      dato('Último parto', fecha(v.fparto)),
+      dato('Días en leche', v.del === null ? '—' : String(v.del)),
+      dato('Inseminaciones', v.n_insem === null ? '0' : String(v.n_insem)),
+      dato('Última inseminación', fecha(v.f_insem)),
+      dato('Días desde inseminación', v.dias_insem === null ? '—' : String(v.dias_insem)),
+      dato('F. secar', plazo(v.f_secar)),
+      dato('F. parir', plazo(v.f_parir)),
+      dato('Último registro (FECHA)', fecha(v.fecha))));
+    f.appendChild(el('h3', { texto: 'Observaciones' }));
+    if (v.obs && v.obs.length) f.appendChild(el('ul', null, v.obs.map(function (o) { return el('li', { texto: (o.fecha ? fecha(o.fecha) + ': ' : '') + o.texto }); })));
+    else f.appendChild(el('p', { clase: 'vacio', texto: 'Sin observaciones.' }));
+    var hijas = datos.terneras.filter(function (t) { return String(t.madre) === String(v.id); })
+      .sort(function (a, b) { return (b.f_nac || '').localeCompare(a.f_nac || ''); });
+    f.appendChild(el('h3', { texto: 'Terneras registradas como hijas (' + hijas.length + ')' }));
+    if (hijas.length) f.appendChild(el('ul', null, hijas.map(function (t) {
+      return el('li', { texto: 'Arete ' + t.arete + ', nacida ' + fecha(t.f_nac) + ', padre ' + (t.padre || '—') + (t.muerta ? ' (muerta)' : '') });
+    })));
+    else f.appendChild(el('p', { clase: 'vacio', texto: 'Ninguna en la hoja Terneras.' }));
+    var porId = {}, orden = [];
+    (datos.historial || []).forEach(function (h) {
+      if (h.tipo !== 'VACA' || String(h.animal) !== String(v.id)) return;
+      if (!porId[h.id]) { porId[h.id] = { id: h.id, fecha: h.fecha, comando: h.comando, anulado: false, textos: [] }; orden.push(porId[h.id]); }
+      porId[h.id].textos.push(textoCambio(h));
+      if (h.estado === 'ANULADO') porId[h.id].anulado = true;
+    });
+    var regs = orden.sort(function (a, b) { return b.id - a.id; }).slice(0, 6);
+    if (regs.length) {
+      f.appendChild(el('h3', { texto: 'Últimos registros del bot' }));
+      f.appendChild(el('ul', null, regs.map(function (r) {
+        return el('li', { texto: 'N° ' + r.id + ', ' + fecha(r.fecha) + ', ' + (COMANDOS[r.comando] || r.comando) + (r.anulado ? ' (anulado)' : '') + ': ' + r.textos.join('; ') });
+      })));
+    }
+    $('velo').hidden = false;
+    f.hidden = false;
+    f.querySelector('.cerrar').focus();
+  }
+  function cerrarFicha() {
+    $('ficha').hidden = true; $('velo').hidden = true;
+    if (ultimoFoco && ultimoFoco.focus) ultimoFoco.focus();
+  }
+
+  /* ---------- pestaña Terneras ---------- */
+  function pasaT(t, sin) {
+    if (sin !== 'estado' && ft.estado.length && ft.estado.indexOf(t.muerta ? 'MUERTA' : 'VIVA') < 0) return false;
+    if (sin !== 'padre' && ft.padre && t.padre !== ft.padre) return false;
+    if (sin !== 'diio' && ft.diio && t.estadoDiio !== ft.diio) return false;
+    if (sin !== 'nacidas' && ft.nacidas) {
+      if (!t.f_nac) return false;
+      if (ft.nacidas === '30' && diasEntre(t.f_nac, datos.hoy) > 30) return false;
+      if (ft.nacidas === '90' && diasEntre(t.f_nac, datos.hoy) > 90) return false;
+      if (/^\d{4}$/.test(ft.nacidas) && t.f_nac.slice(0, 4) !== ft.nacidas) return false;
+    }
+    if (sin !== 'buscar' && ft.buscar) {
+      var q = normal(ft.buscar);
+      if (normal(t.arete).indexOf(q) < 0 && normal(t.madre).indexOf(q) < 0 && normal(t.diio).indexOf(q) < 0) return false;
+    }
+    return true;
+  }
+  function ternerasFiltradas(sin) { return datos.terneras.filter(function (t) { return pasaT(t, sin); }); }
+
+  function renderTerneras() {
+    var cont = vaciar($('mosaicos-terneras'));
+    var base = ternerasFiltradas('estado');
+    cont.classList.toggle('con-seleccion', ft.estado.length > 0);
+    [{ v: 'VIVA', n: 'Vivas' }, { v: 'MUERTA', n: 'Muertas' }].forEach(function (e) {
+      var n = base.filter(function (t) { return (t.muerta ? 'MUERTA' : 'VIVA') === e.v; }).length;
+      var activo = ft.estado.indexOf(e.v) >= 0;
+      cont.appendChild(el('button', { clase: 'mosaico', type: 'button', 'aria-pressed': activo ? 'true' : 'false',
+        'aria-label': e.n + ': ' + n + ' terneras',
+        onclick: function () { var i = ft.estado.indexOf(e.v); if (i >= 0) ft.estado.splice(i, 1); else ft.estado.push(e.v); limiteT = 60; renderTerneras(); } },
+        el('span', { clase: 'clave', 'aria-hidden': 'true', estilo: 'background:var(--tinta-2)' }), el('span', { clase: 'nombre', texto: e.n }),
+        el('span', { clase: 'cuenta', texto: miles(n) }),
+        el('span', { clase: 'medidor', 'aria-hidden': 'true' }, el('span', { clase: 'pista' }, el('span', { clase: 'relleno', estilo: 'background:var(--tinta-2);width:' + (base.length ? n * 100 / base.length : 0) + '%' })),
+          el('span', { clase: 'porcentaje', texto: pct(n, base.length) }))));
+    });
+
+    var fil = vaciar($('filtros-terneras'));
+    var re = function () { limiteT = 60; renderTerneras(); };
+    var cp = conteo(ternerasFiltradas('padre'), function (t) { return t.padre || '—'; });
+    var padres = Object.keys(cp).sort(function (a, b) { return cp[b] - cp[a] || a.localeCompare(b); });
+    if (ft.padre && padres.indexOf(ft.padre) < 0) padres.unshift(ft.padre);
+    fil.appendChild(selectFiltro('t-padre', 'Padre', 'padre', [{ v: '', n: 'Todos' }].concat(padres.map(function (p) { return { v: p, n: p + ' (' + (cp[p] || 0) + ')' }; })), ft, re));
+    var anios = Object.keys(conteo(datos.terneras.filter(function (t) { return t.f_nac; }), function (t) { return t.f_nac.slice(0, 4); })).sort().reverse();
+    fil.appendChild(selectFiltro('t-nacidas', 'Nacidas', 'nacidas', [{ v: '', n: 'Todas' }, { v: '30', n: 'Últimos 30 días' }, { v: '90', n: 'Últimos 90 días' }]
+      .concat(anios.map(function (a) { return { v: a, n: 'En ' + a }; })), ft, re));
+    var cd = conteo(ternerasFiltradas('diio'), function (t) { return t.estadoDiio; });
+    fil.appendChild(selectFiltro('t-diio', 'DIIO', 'diio', [{ v: '', n: 'Todos' }, { v: 'con', n: 'Con DIIO de 8 dígitos (' + (cd.con || 0) + ')' },
+      { v: 'sin', n: 'Sin DIIO (' + (cd.sin || 0) + ')' }, { v: 'otro', n: 'Otro formato (' + (cd.otro || 0) + ')' }], ft, re));
+    var input = el('input', { id: 't-buscar', type: 'search', placeholder: 'Arete, madre o DIIO', value: ft.buscar, clase: ft.buscar ? 'activo' : '', autocomplete: 'off' });
+    var espera = null;
+    input.addEventListener('input', function () {
+      clearTimeout(espera);
+      espera = setTimeout(function () { ft.buscar = input.value.trim(); limiteT = 60; renderTernerasCuerpo(); input.classList.toggle('activo', !!ft.buscar); }, 200);
+    });
+    fil.appendChild(el('div', { clase: 'filtro busqueda' }, el('label', { for: 't-buscar', texto: 'Buscar' }), input));
+    renderTernerasCuerpo();
+  }
+
+  function renderTernerasCuerpo() {
+    var lista = ternerasFiltradas();
+    var est = vaciar($('estado-filtros-terneras'));
+    est.appendChild(document.createTextNode('Mostrando '));
+    est.appendChild(el('strong', { texto: miles(lista.length) }));
+    est.appendChild(document.createTextNode(' de ' + miles(datos.terneras.length) + ' terneras. '));
+    if (ft.estado.length || ft.padre || ft.nacidas || ft.diio || ft.buscar) {
+      est.appendChild(el('button', { clase: 'boton-texto', type: 'button', texto: 'Quitar filtros', onclick: function () {
+        ft = { estado: [], padre: '', nacidas: '', diio: '', buscar: '' }; limiteT = 60; renderTerneras();
+      } }));
+    }
+    renderPadres(lista);
+    renderTablaT(lista);
+  }
+
+  function renderNacimientos(lista, figura) {
+    var fig = vaciar(figura || $('grafico-nacimientos'));
+    var conFecha = lista.filter(function (t) { return t.f_nac; });
+    if (!conFecha.length) { fig.appendChild(el('p', { clase: 'vacio', texto: 'No hay terneras con estos filtros.' })); return; }
+    var fin = datos.hoy.slice(0, 7);
+    var meses = [];
+    var y0 = Number(fin.slice(0, 4)), m0 = Number(fin.slice(5, 7));
+    for (var i = 0; i < 16; i++) { meses.unshift(y0 + '-' + ('0' + m0).slice(-2)); m0 -= 1; if (m0 === 0) { m0 = 12; y0 -= 1; } }
+    var c = conteo(conFecha, function (t) { return t.f_nac.slice(0, 7); });
+    var antes = conFecha.filter(function (t) { return t.f_nac.slice(0, 7) < meses[0]; }).length;
+    var max = Math.max.apply(null, meses.map(function (k) { return c[k] || 0; }).concat([1]));
+    var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    var ultimoAnio = meses[meses.length - 1].slice(0, 4);
+    function colorAnio(a) { return a === ultimoAnio ? 'var(--serie)' : 'var(--anio-previo)'; }
+    var W = 560, top = 24, base = 176, H = 300, cw = W / meses.length, bw = cw * 0.6;
+    function y(n) { return base - n / max * (base - top); }
+    var g = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'grafico-svg', role: 'img', 'aria-label': 'Nacimientos por mes, últimos 16 meses' });
+    g.appendChild(sv('line', { x1: 0, x2: W, y1: base, y2: base, style: 'stroke:var(--base)' }));
+    var anios = [];
+    meses.forEach(function (k, i) {
+      var n = c[k] || 0, a = k.slice(0, 4), cx = cw * i + cw / 2, nombre = MESES[Number(k.slice(5)) - 1];
+      if (!anios.length || anios[anios.length - 1].a !== a) anios.push({ a: a, i: i });
+      if (n) g.appendChild(sv('rect', { x: cx - bw / 2, y: y(n), width: bw, height: base - y(n), rx: 3, style: 'fill:' + colorAnio(a),
+        tabindex: 0, 'aria-label': nombre + ' ' + a + ': ' + n + ' nacimientos', 'data-tip': n + (n === 1 ? ' nacimiento' : ' nacimientos') + '|' + nombre + ' ' + a }));
+      if (n && (n === max || i === meses.length - 1)) g.appendChild(sv('text', { x: cx, y: y(n) - 6, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 600, style: 'fill:var(--tinta)', texto: String(n) }));
+      g.appendChild(sv('text', { transform: 'translate(' + (cx + 4.5) + ',' + (base + 8) + ') rotate(-90)', 'text-anchor': 'end', 'font-size': 12.5, style: 'fill:var(--tinta-2)', texto: nombre }));
+    });
+    var yb = base + 104;
+    anios.forEach(function (x) {
+      var x0 = cw * x.i;
+      if (x.i > 0) g.appendChild(sv('line', { x1: x0, x2: x0, y1: top - 10, y2: yb + 8, 'stroke-dasharray': '4 4', style: 'stroke:var(--tinta-2)' }));
+      g.appendChild(sv('rect', { x: x0 + 6, y: yb - 9, width: 10, height: 10, rx: 2, style: 'fill:' + colorAnio(x.a) }));
+      g.appendChild(sv('text', { x: x0 + 21, y: yb, 'font-size': 14, 'font-weight': 600, style: 'fill:var(--tinta)', texto: x.a }));
+    });
+    fig.appendChild(g);
+    if (antes) fig.appendChild(el('p', { clase: 'eje-nota', texto: 'Antes de ' + MESES[Number(meses[0].slice(5)) - 1] + ' ' + meses[0].slice(0, 4) + ': ' + antes + (antes === 1 ? ' ternera.' : ' terneras.') }));
+    fig.appendChild(alternarTabla(function () {
+      var t = el('table', { clase: 'tabla-mini' });
+      t.appendChild(el('thead', null, el('tr', null, el('th', { texto: 'Mes' }), el('th', { texto: 'Nacimientos' }))));
+      var tb = el('tbody');
+      meses.forEach(function (k) { tb.appendChild(el('tr', null, el('td', { texto: k.slice(5) + '-' + k.slice(0, 4) }), el('td', { texto: String(c[k] || 0) }))); });
+      t.appendChild(tb);
+      return t;
+    }));
+  }
+
+  function renderPadres(lista) {
+    var fig = vaciar($('grafico-padres'));
+    if (!lista.length) { fig.appendChild(el('p', { clase: 'vacio', texto: 'No hay terneras con estos filtros.' })); return; }
+    var c = conteo(lista, function (t) { return t.padre || '—'; });
+    var orden = Object.keys(c).sort(function (a, b) { return c[b] - c[a] || a.localeCompare(b); });
+    var top = orden.slice(0, 8).map(function (p) { return { n: p, v: c[p], padre: p }; });
+    var resto = orden.slice(8);
+    if (resto.length) top.push({ n: 'Otros (' + resto.length + ' toros)', v: resto.reduce(function (s, p) { return s + c[p]; }, 0), padre: '' });
+    var max = Math.max.apply(null, top.map(function (x) { return x.v; }).concat([1]));
+    var barras = el('div', { clase: 'barras', role: 'list' });
+    top.forEach(function (x) {
+      barras.appendChild(el('span', { clase: 'etiqueta', texto: x.n }));
+      var seg = el('button', { clase: 'segmento', type: 'button', estilo: 'flex:1 1 0',
+        'aria-label': x.n + ': ' + x.v + ' terneras' + (x.padre ? '. Toca para filtrar.' : ''), 'data-tip': x.v + (x.v === 1 ? ' ternera' : ' terneras') + '|' + x.n,
+        onclick: function () { if (!x.padre) return; ft.padre = x.padre; limiteT = 60; renderTerneras(); } });
+      barras.appendChild(el('span', { clase: 'carril', role: 'listitem' }, el('span', { clase: 'barra', estilo: 'width:' + (x.v * 100 / max) + '%' }, seg), el('span', { clase: 'total', texto: String(x.v) })));
+    });
+    fig.appendChild(barras);
+    fig.appendChild(alternarTabla(function () {
+      var t = el('table', { clase: 'tabla-mini' });
+      t.appendChild(el('thead', null, el('tr', null, el('th', { texto: 'Padre' }), el('th', { texto: 'Terneras' }))));
+      var tb = el('tbody');
+      orden.forEach(function (p) { tb.appendChild(el('tr', null, el('td', { texto: p }), el('td', { texto: String(c[p]) }))); });
+      t.appendChild(tb);
+      return t;
+    }));
+  }
+
+  var COLUMNAS_T = [
+    { c: 'arete', n: 'Arete' }, { c: 'diio', n: 'DIIO' }, { c: 'f_nac', n: 'Nacimiento' }, { c: 'edad_dias', n: 'Edad', num: true },
+    { c: 'madre', n: 'Madre' }, { c: 'padre', n: 'Padre' }, { c: 'obs', n: 'Observaciones' }
+  ];
+  function valorOrdenT(t, c) {
+    if (c === 'arete' || c === 'madre') { var n = Number(t[c]); return isNaN(n) ? String(t[c] || '') : n; }
+    var x = t[c];
+    return x === null || x === undefined || x === '' ? null : x;
+  }
+  function edadTexto(d) {
+    if (d === null) return '—';
+    if (d < 60) return dias(d);
+    var meses = Math.floor(d / 30.44);
+    return meses + (meses === 1 ? ' mes' : ' meses');
+  }
+
+  function renderTablaT(lista) {
+    var cont = vaciar($('tabla-terneras'));
+    if (!lista.length) { cont.appendChild(el('p', { clase: 'vacio', texto: 'No hay terneras con estos filtros.' })); return; }
+    var filas = ordenar(lista, ordenT, valorOrdenT);
+    var vacas = {};
+    datos.vacas.forEach(function (v) { vacas[String(v.id)] = true; });
+    var t = el('table', { clase: 'tabla' });
+    t.appendChild(encabezado(COLUMNAS_T, ordenT, function () { renderTablaT(ternerasFiltradas()); }));
+    var tb = el('tbody');
+    filas.slice(0, limiteT).forEach(function (x) {
+      var madre = vacas[String(x.madre)]
+        ? el('button', { clase: 'boton-texto', type: 'button', texto: String(x.madre), 'aria-label': 'Ver ficha de la vaca ' + x.madre, onclick: function (e) { e.stopPropagation(); abrirFicha(x.madre); } })
+        : el('span', { texto: x.madre || '—' });
+      tb.appendChild(el('tr', { estilo: 'cursor:default' },
+        el('td', null, arete(x.arete)),
+        el('td', { texto: x.diio || '—', clase: x.diio ? '' : 'tenue' }),
+        el('td', { texto: fecha(x.f_nac) }),
+        el('td', { clase: 'num', texto: edadTexto(x.edad_dias) }),
+        el('td', null, madre),
+        el('td', { texto: x.padre || '—' }),
+        el('td', { clase: 'obs', texto: x.obs || '' })));
+    });
+    t.appendChild(tb);
+    cont.appendChild(t);
+    if (filas.length > limiteT) {
+      cont.appendChild(el('button', { clase: 'boton mas', type: 'button', texto: 'Mostrar las ' + filas.length + ' terneras',
+        onclick: function () { limiteT = Infinity; renderTablaT(ternerasFiltradas()); } }));
+    }
+  }
+
+  var NOMBRE_CAMPO = { NACIMIENTO: 'Nacimiento', ALTA: 'Alta de la vaca', OBSERVACION: 'Observación' };
+  function textoCambio(h) {
+    if (NOMBRE_CAMPO[h.campo]) {
+      if (h.despues === 'ANULADO') return NOMBRE_CAMPO[h.campo] + ' anulada: ' + (h.antes || '');
+      return h.despues || h.antes;
+    }
+    return h.campo + ': ' + (h.antes || 'vacío') + ' a ' + (h.despues || 'vacío');
+  }
+
+  /* ---------- pestaña Registros ---------- */
+  function renderRegistros() {
+    var hist = (datos.historial || []).slice();
+    var grupos = [], porId = {};
+    hist.forEach(function (h) {
+      if (!porId[h.id]) { porId[h.id] = { id: h.id, fecha: h.fecha, usuario: h.usuario, comando: h.comando, estado: h.estado, cambios: [] }; grupos.push(porId[h.id]); }
+      porId[h.id].cambios.push(h);
+      if (h.estado === 'ANULADO') porId[h.id].estado = 'ANULADO';
+    });
+    grupos.sort(function (a, b) { return b.id - a.id; });
+    var fil = vaciar($('filtros-registros'));
+    var cc = conteo(grupos, function (g) { return g.comando; });
+    fil.appendChild(selectFiltro('r-comando', 'Tipo de registro', 'comando', [{ v: '', n: 'Todos (' + grupos.length + ')' }]
+      .concat(Object.keys(cc).map(function (k) { return { v: k, n: (COMANDOS[k] || k) + ' (' + cc[k] + ')' }; })), fr, renderRegistros));
+    var ol = vaciar($('registros'));
+    var lista = grupos.filter(function (g) { return !fr.comando || g.comando === fr.comando; });
+    if (!lista.length) {
+      ol.appendChild(el('li', { clase: 'vacio', texto: 'Todavía no hay registros del bot. Cuando alguien registre algo por Telegram aparecerá aquí.' }));
+      return;
+    }
+    lista.forEach(function (g) {
+      var animal = g.cambios[0];
+      ol.appendChild(el('li', { clase: 'registro' + (g.estado === 'ANULADO' ? ' anulado' : '') },
+        el('div', null, el('div', { clase: 'numero', texto: 'N° ' + g.id }), el('div', { clase: 'cuando', texto: fecha(g.fecha) })),
+        el('div', null,
+          el('div', { clase: 'que' }, el('span', { clase: 'texto-que', texto: COMANDOS[g.comando] || g.comando }), arete(animal.animal),
+            el('span', { clase: 'cuando', texto: 'por ' + (g.usuario || '—') }),
+            g.estado === 'ANULADO' ? el('span', { clase: 'etiqueta-anulado', texto: 'Anulado' }) : null),
+          g.comando === 'ANULACION' && g.cambios[0].motivo ? el('p', { clase: 'cuando', texto: g.cambios[0].motivo }) : null,
+          el('ul', null, g.cambios.map(function (h) { return el('li', { texto: textoCambio(h) }); })))));
+    });
+  }
+
+  /* ---------- tooltip ---------- */
+  function mostrarTip(objetivo, x, y) {
+    var dato = objetivo.getAttribute('data-tip');
+    if (!dato) return;
+    var partes = dato.split('|');
+    var t = $('tooltip');
+    vaciar(t);
+    t.appendChild(el('strong', { texto: partes[0] }));
+    t.appendChild(document.createTextNode(partes.slice(1).join('|')));
+    t.hidden = false;
+    var r = t.getBoundingClientRect();
+    var left = Math.min(window.innerWidth - r.width - 8, Math.max(8, x + 12));
+    var top = y - r.height - 12;
+    if (top < 8) top = y + 16;
+    t.style.left = left + 'px';
+    t.style.top = top + 'px';
+  }
+  document.addEventListener('pointermove', function (e) {
+    var o = e.target.closest && e.target.closest('[data-tip]');
+    if (o) mostrarTip(o, e.clientX, e.clientY); else $('tooltip').hidden = true;
+  });
+  document.addEventListener('focusin', function (e) {
+    var o = e.target.closest && e.target.closest('[data-tip]');
+    if (o) { var r = o.getBoundingClientRect(); mostrarTip(o, r.left + r.width / 2, r.top); } else $('tooltip').hidden = true;
+  });
+  document.addEventListener('scroll', function () { $('tooltip').hidden = true; }, true);
+
+  /* ---------- pestañas y teclado ---------- */
+  var pestanas = ['vacas', 'terneras', 'registros'];
+  function activar(nombre, enfocar) {
+    pestanas.forEach(function (p) {
+      var activa = p === nombre;
+      var tab = $('tab-' + p);
+      tab.setAttribute('aria-selected', activa ? 'true' : 'false');
+      tab.tabIndex = activa ? 0 : -1;
+      $('vista-' + p).hidden = !activa;
+      if (activa && enfocar) tab.focus();
+    });
+  }
+  pestanas.forEach(function (p, i) {
+    var tab = $('tab-' + p);
+    tab.addEventListener('click', function () { activar(p); });
+    tab.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') activar(pestanas[(i + 1) % pestanas.length], true);
+      if (e.key === 'ArrowLeft') activar(pestanas[(i + pestanas.length - 1) % pestanas.length], true);
+    });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('ficha').hidden) cerrarFicha(); });
+  $('velo').addEventListener('click', cerrarFicha);
+  $('actualizar').addEventListener('click', cargar);
+  PAGINAS.forEach(function (p) { $('ver-' + p).addEventListener('click', function () { irA(p); }); });
+  var esperaDatos = null;
+  $('d-buscar').addEventListener('input', function () {
+    var input = this;
+    clearTimeout(esperaDatos);
+    esperaDatos = setTimeout(function () { buscarDatos = input.value.trim(); input.classList.toggle('activo', !!buscarDatos); renderTablaV(); }, 200);
+  });
+
+  cargar();
+})();
+</script>
+</body>
+</html>
