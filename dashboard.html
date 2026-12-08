@@ -619,6 +619,9 @@
   function normal(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim(); }
 
   /* ---------- carga de datos ---------- */
+  // Dirección de la aplicación web (/exec) para abrir el panel fuera de Google (GitHub Pages) con solo ?k=CLAVE.
+  // No es secreta: sin la clave del panel no entrega datos. Para otro beneficiario, cambiar esta línea.
+  var API_PLANILLA = 'https://script.google.com/macros/s/AKfycbxwhb-8o-an_5MsjoRHjXAksguezVvYTtayH5FOOVmhg16vzYcaYD725DV5q0vfA7M/exec';
   function cargar() {
     document.body.classList.add('cargando');
     $('actualizar').disabled = true;
@@ -631,7 +634,7 @@
       return;
     }
     var p = new URLSearchParams(location.search);
-    var api = p.get('api'), k = p.get('k');
+    var api = p.get('api') || API_PLANILLA, k = p.get('k');
     if (api && k) {
       fetch(api + '?accion=datos&k=' + encodeURIComponent(k)).then(function (r) { return r.json(); })
         .then(function (j) { if (j.ok) listo(j.data); else falla(j.error && j.error.message); })
